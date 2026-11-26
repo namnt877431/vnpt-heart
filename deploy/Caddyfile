@@ -32,3 +32,14 @@
 		file_server
 	}
 }
+
+# app-hinhanh (~/app-hinhanh): gallery ảnh từ Google Drive, container nằm cùng network với alias "hinhanh".
+http://drive-23-132-252-126.sslip.io {
+	redir https://{host}{uri} permanent
+}
+
+drive-23-132-252-126.sslip.io {
+	encode zstd gzip
+	header -Server
+	reverse_proxy hinhanh:3000
+}
