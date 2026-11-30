@@ -23,6 +23,8 @@ const STROKE: Record<string, string> = {
   flag: 'M5 21V4M5 4h12l-2.5 4L17 12H5',
   smile: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01',
   map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
+  pencil: 'M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4',
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   x: 'M6 6l12 12M18 6L6 18',
   check: 'M5 12l5 5 9-10',
   arrowUp: 'M12 19V5M5 12l7-7 7 7',

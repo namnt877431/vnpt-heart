@@ -188,6 +188,9 @@
   gap: 18px;
   min-height: 0;
   overflow: hidden;
+  /* room for the panels' outer ring (drawn as a shadow), which overflow would clip */
+  padding: 8px;
+  margin: -8px;
 }
 
 .home__title {
@@ -211,6 +214,8 @@
   overflow-y: auto;
   scrollbar-width: none;
   pointer-events: auto;
+  padding: 8px;
+  margin: -8px;
 }
 
 .home__bottom {
@@ -229,8 +234,12 @@
   margin-bottom: 10px;
 }
 
+.profile-card__head > div { min-width: 0; }
 .profile-card__head strong {
   display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 20px;
@@ -407,16 +416,23 @@
   animation: pulse 1.6s ease-in-out infinite;
 }
 
+/* equal columns, so the bubbles sit evenly whatever the label length */
 .dock {
-  display: flex;
-  gap: 16px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 88px;
+  gap: 8px;
 }
 
 .dock__item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
+  text-align: center;
+  line-height: 1.2;
   font-weight: 700;
   font-size: 13px;
   color: var(--navy-700);

@@ -32,6 +32,38 @@ export interface MeResponse {
 
 // ------------------------------------------------------------------ player
 
+/** Which ways to sign in the server offers (login screen). */
+export interface AuthOptions {
+  /** Username + password form (dev test accounts or LDAP). */
+  password: boolean;
+  /** "Đăng nhập bằng tài khoản Vtool" button / in-app login. */
+  vtool: boolean;
+}
+
+/** Step 1 of a Vtool login: the one-time code the Vtool app or login page handed over. */
+export interface VtoolExchangeRequest {
+  code: string;
+  /** Web login only: the `state` echoed back by Vtool's login page. */
+  state?: string;
+}
+
+/** Who the code belongs to; the player confirms with `ticket` (valid 5 minutes, once). */
+export interface VtoolExchangeResponse {
+  ticket: string;
+  username: string;
+  name: string;
+  unit: string;
+  title: string;
+  /** Web login started on this browser (state matched): no need to ask again. */
+  trusted: boolean;
+  /** Where the login was started from. */
+  next: 'game' | 'admin';
+}
+
+export interface VtoolConfirmRequest {
+  ticket: string;
+}
+
 export interface ContentResponse {
   chapters: Chapter[];
   /** BTC setting: every chapter open (otherwise chapter N+1 opens after chapter N). */

@@ -1,4 +1,6 @@
 import { ASSETS } from '../../config/assets';
+import { MAP_LAYOUTS } from '../../config/layout';
+import { bus } from '../../core/events';
 import { getAvatar } from '../../core/avatar-store';
 import { currentChapter, dailyMission, nextLevelIndex, resetProgress } from '../../core/progress';
 import { API_MODE } from '../../data/api';
@@ -116,7 +118,35 @@ export const homeScreen: ScreenModule = {
     `;
 
     const home = $(root, '.home');
-    const stopSafe = watchSafeArea($(home, '.home__map'));
+    const mapEl = $(home, '.home__map');
+
+    // Phones: the home screen scrolls and the map is as tall as its zig-zag needs at full
+    // width (big islands). The scene follows the area while scrolling.
+    const phone = window.matchMedia('(max-width: 760px) and (min-height: 501px), (max-height: 500px)');
+    const phoneLayout = () => MAP_LAYOUTS[innerWidth > innerHeight ? 'landscape' : 'portrait'];
+    const sizeMap = () => {
+      if (!phone.matches) {
+        mapEl.style.height = '';
+        return;
+      }
+      const v = phoneLayout().view;
+      mapEl.style.height = `${Math.round(mapEl.clientWidth * (v.height / v.width))}px`;
+    };
+    sizeMap();
+    // open on the player's current island
+    if (phone.matches) {
+      const { view: v, positions } = phoneLayout();
+      const p = positions[chapter.order];
+      if (p) home.scrollTop = mapEl.offsetTop + ((p.y - v.y) / v.height) * mapEl.offsetHeight - home.clientHeight * 0.45;
+    }
+    phone.addEventListener('change', sizeMap);
+    window.addEventListener('resize', sizeMap);
+    // the DOM owns touches there (to scroll): hand taps to the map scene
+    const onMapTap = (e: MouseEvent) => {
+      if (phone.matches) bus.emit('map:tap', { x: e.clientX, y: e.clientY });
+    };
+    mapEl.addEventListener('click', onMapTap);
+    const stopSafe = watchSafeArea(mapEl);
     const week = fetchLeaderboard('week');
     const groups = fetchGroups();
     $$(home, '[data-fill="week"]').forEach((el) =>
@@ -152,6 +182,9 @@ export const homeScreen: ScreenModule = {
     return () => {
       stopActions();
       stopSafe();
+      phone.removeEventListener('change', sizeMap);
+      window.removeEventListener('resize', sizeMap);
+      mapEl.removeEventListener('click', onMapTap);
     };
   },
 };

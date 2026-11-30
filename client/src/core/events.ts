@@ -21,6 +21,11 @@ export interface GameEvents {
   'screen:changed': { id: ScreenId };
   /** Player clicked a chapter island on the map. */
   'chapter:select': { chapterId: string };
+  /**
+   * A tap on the map area when the DOM owns the touch (phones: the home screen
+   * scrolls). Viewport CSS px; the map scene finds the island under it.
+   */
+  'map:tap': { x: number; y: number };
   /** Progress store changed (level finished, reset, …). */
   'progress:changed': void;
   /** A result could not be saved on the server (API mode). */

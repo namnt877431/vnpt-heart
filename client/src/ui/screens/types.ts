@@ -13,7 +13,7 @@ export interface ScreenParams {
 }
 
 export interface ScreenContext {
-  go: (id: ScreenId, params?: ScreenParams) => void;
+  go: (id: ScreenId, params?: ScreenParams, opts?: { replace?: boolean }) => void;
   params: ScreenParams;
 }
 

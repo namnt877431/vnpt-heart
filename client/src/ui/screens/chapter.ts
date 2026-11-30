@@ -24,8 +24,9 @@ export const chapterScreen: ScreenModule = {
   mount(root, { go, params }) {
     const chapter = getChapter(params.chapterId);
     if (!chapter || !isChapterUnlocked(chapter)) {
-      go('home');
-      return () => undefined;
+      // after this mount finishes; replace so Back does not bounce through the locked chapter
+      const t = window.setTimeout(() => go('home', {}, { replace: true }));
+      return () => window.clearTimeout(t);
     }
 
     const n = chapter.levels.length;

@@ -7,7 +7,8 @@ phong cách hình ảnh tham khảo Gunny, cuối mỗi chặng là Boss Challen
 **Trạng thái (22/11/2026):** v0.3 — có backend (`server/`, PostgreSQL), đăng nhập (dev/LDAP), trang quản trị cho BTC
 (`client/admin.html`), đóng gói Docker cho Ubuntu (`deploy/`), hàng đợi gửi lại kết quả khi mất mạng, nhật ký lỗi
 theo tài khoản/nguyên nhân. Bản demo GitHub Pages vẫn chạy offline (mock).
-**Đang chờ:** thông số LDAP từ CNTT, nội dung chính thức từ BTC, cài lên cloud Ubuntu, chuyển repo private.
+**Đang chờ:** tài liệu API đăng nhập từ đội Vtool (phía game đã làm sẵn, chạy thử bằng Vtool giả lập), nội dung chính
+thức từ BTC, cài lên cloud Ubuntu, chuyển repo private.
 Tiến độ + lưu ý cho người: [README.md](README.md); chi tiết: [docs/backend.md](docs/backend.md),
 [docs/game-design.md](docs/game-design.md), [docs/roadmap.md](docs/roadmap.md).
 
@@ -18,6 +19,7 @@ Tiến độ + lưu ý cho người: [README.md](README.md); chi tiết: [docs/b
 | Hiểu kiến trúc, luồng dữ liệu | [docs/architecture.md](docs/architecture.md) |
 | Server, CSDL, API, trang quản trị, 2 chế độ client | [docs/backend.md](docs/backend.md) |
 | Cài/cập nhật/sao lưu trên máy chủ (Ubuntu, Windows Server) | [deploy/README.md](deploy/README.md) |
+| Đăng nhập qua Vtool, chạy trong app (WebView) | [docs/vtool.md](docs/vtool.md) |
 | Thêm màn hình / ải / sự kiện / asset | [docs/how-to.md](docs/how-to.md) |
 | Tạo/thay hình ảnh bằng AI (Scenario, Higgsfield) | [docs/asset-pipeline.md](docs/asset-pipeline.md) |
 | Kịch bản BTC ↔ tính năng đã làm (chặng, dạng game, thi đua, vận hành) | [docs/game-design.md](docs/game-design.md) |
@@ -69,7 +71,8 @@ GameVNPT/
     └── src/
         ├── main.ts            # khởi tạo Phaser + mount UI khi 'game:ready'
         ├── config/            # assets.ts (manifest), layout.ts (toạ độ world), theme.ts, demo.ts (công tắc demo)
-        ├── core/              # events.ts (bus), screens.ts, display.ts, progress.ts (tiến độ), scoring.ts (sao/điểm)
+        ├── core/              # events.ts (bus), screens.ts, display.ts, progress.ts (tiến độ), scoring.ts (sao/điểm),
+        │                      # embed.ts (chạy trong app Vtool), error-report.ts
         ├── data/
         │   ├── content/       # nội dung MẪU cho bản demo + seed (nội dung chính thức soạn trong admin)
         │   ├── game-types.ts, types.ts   # re-export từ shared/
@@ -81,7 +84,7 @@ GameVNPT/
         │   ├── games/         # 10 module mini-game + registry (index.ts)
         │   ├── screens/       # home, chapter, level (+mystery), games, leaderboard, badges, group, share
         │   └── components/, shell.ts, router.ts, icons.ts, dom.ts
-        └── styles/            # tokens.css, base.css, components.css, screens.css, games.css
+        └── styles/            # tokens.css, base.css, components.css, screens.css, games.css, mobile.css (điện thoại, nạp sau cùng)
 ```
 
 ## Quy tắc bắt buộc
@@ -121,8 +124,17 @@ GameVNPT/
 
 - `npx tsc --noEmit` trong `client/` và `server/` phải sạch; `npm test` trong `server/` phải xanh.
 - Sửa màn hình người chơi: kiểm tra cả `npm run dev` (demo) và `npm run dev:api` (có server).
-- Chạy `npm run dev`, xem ở 3 cỡ: 1600×900, 1280×720, 390×844 (điện thoại). Bản đồ tự đổi bố cục
-  ngang/dọc theo tỉ lệ vùng trống (`MAP_LAYOUTS` trong `config/layout.ts`).
+- **Bố cục:** chạy `npm run dev`, rồi ở terminal khác `npm run check:layout` (trong `client/`). Lệnh mở game ở 10 cỡ
+  (điện thoại dọc/ngang, máy tính bảng, laptop, màn lớn), báo lỗi khi tràn mép, nút đè nhau, hàng nút không đều,
+  nút chạm < 40px, bản đồ để dải trống; ảnh chụp ở `client/.layout-check/`. Phải đạt trước khi commit giao diện/đồ họa.
+- **Bản đồ:** các kiểu xếp đảo đều **so le** (zigzag) trong `MAP_LAYOUTS`, khoảng cách tối thiểu đã kiểm không chồng;
+  `fitMapLayout` chọn kiểu cho đảo to nhất rồi giãn cho vừa vùng trống (không xếp thành hàng thẳng). Điện thoại:
+  trang chủ cuộn, bản đồ zigzag dọc, chặng 1 ở trên cùng; tiêu đề và hàng nút dưới đứng yên. Đổi đồ họa đảo/nhà
+  (kích thước khác) thì chỉnh khoảng cách trong `MAP_LAYOUTS` rồi chạy lại `check:layout`.
+- **Mobile là ưu tiên** (người chơi chủ yếu mở trong app Vtool): điện thoại dọc dùng thanh menu dưới đáy, đang chơi
+  level thì ẩn menu; nút bấm ≥ 44px, chữ ≥ 12px; chừa `env(safe-area-inset-*)`; dùng `dvh`, không dùng `100vh` trần.
+  Nút Back (Android/WebView) đi theo lịch sử: mỗi màn và mỗi hộp thoại là một mục (`ui/router.ts`, `openModal`).
+- `npm test` của server trên Windows: chạy từ đường dẫn `C:\...` (ổ viết hoa), không từ `c:\...`.
 - Ở chế độ dev, `window.__PHASER_GAME__` và `window.__BUS__` để debug/playtest.
 - Mini-game: menu **Chơi game** → "Chơi thử" từng dạng, chơi hết tới modal kết quả, không có lỗi console.
 

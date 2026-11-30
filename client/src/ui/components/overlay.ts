@@ -6,6 +6,25 @@ import { icon } from '../icons';
  * (#modal-root, #toast-root), so screens never manage z-index themselves.
  */
 
+/** Close functions of the open modals, newest last (the Back button closes the newest). */
+const open: ((fromBack?: boolean) => void)[] = [];
+
+/**
+ * With the game router: each modal gets its own history entry, so Back closes
+ * it (even on the first screen, where Back would otherwise leave the game).
+ */
+let withHistory = false;
+export const useModalHistory = (): void => {
+  withHistory = true;
+};
+
+/** Android/browser Back: close the newest modal. Returns false when none is open. */
+export const closeTopModal = (): boolean => {
+  const close = open[open.length - 1];
+  close?.(true);
+  return !!close;
+};
+
 export const openModal = (
   bodyHtml: string,
   opts: { title?: string; className?: string; onMount?: (el: HTMLElement, close: () => void) => void } = {},
@@ -20,7 +39,14 @@ export const openModal = (
       <div class="modal__body">${bodyHtml}</div>
     </div>`;
 
-  const close = () => {
+  const close = (fromBack = false) => {
+    const i = open.indexOf(close);
+    if (i < 0) return; // already closed
+    open.splice(i, 1);
+    // closed by a button: keep the entry but unmark it; the router skips such duplicates on Back
+    if (withHistory && !fromBack && (history.state as { modal?: boolean } | null)?.modal) {
+      history.replaceState({ ...(history.state as object), modal: false }, '');
+    }
     wrap.classList.add('is-leaving');
     document.removeEventListener('keydown', onKey);
     setTimeout(() => wrap.remove(), 160);
@@ -31,10 +57,12 @@ export const openModal = (
     const t = e.target as HTMLElement;
     if (t === wrap || t.closest('[data-close]')) close();
   });
+  if (withHistory) history.pushState({ ...((history.state as object | null) ?? {}), modal: true }, '');
   document.addEventListener('keydown', onKey);
+  open.push(close);
   root.appendChild(wrap);
-  opts.onMount?.(wrap.querySelector<HTMLElement>('.modal')!, close);
-  return close;
+  opts.onMount?.(wrap.querySelector<HTMLElement>('.modal')!, () => close());
+  return () => close();
 };
 
 export const toast = (message: string, iconName = 'bell'): void => {

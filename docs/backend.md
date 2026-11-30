@@ -41,6 +41,14 @@ Tài khoản dev: `admin` (quản trị), `btc` (soạn nội dung), `lan`, `dun
 > bằng Ctrl+C (không kill cứng giữa lúc ghi), nếu không dữ liệu có thể hỏng — khi đó đổi tên thư mục và `npm run db:seed` lại.
 > Máy chủ thật dùng PostgreSQL nên không có giới hạn này.
 
+## Đăng nhập
+
+- **Mật khẩu** (`POST /auth/login`): tài khoản thử nghiệm (`AUTH_PROVIDER=dev`) hoặc LDAP. Tắt bằng `PASSWORD_LOGIN=false`.
+- **Vtool** (`VTOOL_MODE=mock|live`): trong app Vtool (WebView, chỉ cần bấm "Tiếp tục") và bản web ("Đăng nhập bằng
+  tài khoản Vtool"). Cả hai đi qua mã dùng một lần: `/auth/vtool/exchange` → màn xác nhận → `/auth/vtool/confirm`.
+  `mock` = Vtool giả lập để chạy thử, `live` chờ tài liệu API của đội Vtool. Chi tiết, yêu cầu gửi đội Vtool: [vtool.md](vtool.md).
+- Màn đăng nhập hỏi `GET /auth/options` để biết hiện nút Vtool, form mật khẩu hay cả hai.
+
 ## Mạng chập chờn & theo dõi lỗi
 
 - **Gọi API**: mọi request có thời gian chờ 15 giây; lệnh đọc (GET) tự thử lại 1 lần khi mất mạng/lỗi máy chủ (`data/api.ts`).
@@ -95,7 +103,10 @@ routes/            auth, player, admin/{content,people,ops}
 
 ## API
 
-Người chơi (cần đăng nhập): `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/me`,
+Đăng nhập: `GET /api/auth/options`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/vtool/start`,
+`POST /api/auth/vtool/exchange`, `POST /api/auth/vtool/confirm` (+ `/api/auth/vtool/mock*` khi `VTOOL_MODE=mock`).
+
+Người chơi (cần đăng nhập): `GET /api/me`,
 `GET /api/content`, `GET /api/progress`, `PATCH /api/progress/state`, `POST /api/plays`,
 `POST /api/mystery/:levelId`, `POST /api/stories`, `POST /api/client-errors` (không cần đăng nhập), `GET /api/leaderboard?period=week|month|season`,
 `GET /api/groups/ranking`, `GET /api/groups/mine`, `GET /api/honors`, `GET /api/badges/mine`.
@@ -124,5 +135,6 @@ Kiểu request/response: `shared/api-types.ts`.
 
 ## Test
 
-`cd server && npm test` — vitest trên PostgreSQL nhúng trong bộ nhớ: luật sao/điểm, schema 10 dạng
+`cd server && npm test` — vitest trên PostgreSQL nhúng trong bộ nhớ (trên Windows chạy từ đường dẫn ổ `C:\` viết hoa;
+đường dẫn `c:\` viết thường làm vitest nạp hai bản module và báo "failed to find the current suite"): luật sao/điểm, schema 10 dạng
 (kể cả toàn bộ level mẫu), mở khóa, chống gian lận, BXH, quyền, đăng/hẹn giờ/lịch sử level, import.

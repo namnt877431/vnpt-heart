@@ -1,0 +1,207 @@
+/*
+ * Phones and in-app webviews (Vtool). Loaded last so it can adjust the desktop
+ * layout. Three situations:
+ *   - portrait phone (≤ 760px wide, taller than 500px): nav moves to a bottom tab bar
+ *   - landscape phone (≤ 500px tall): compact top bar
+ *   - playing a level on either: the nav hides so the game gets the whole screen
+ * Plus touch sizing (pointer: coarse) and safe areas (notch, home indicator).
+ */
+
+/* ---- everywhere: touch & safe areas ----------------------------------- */
+
+.nav__item .nav__short { display: none; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+button, a, [data-action] { touch-action: manipulation; }
+.screen { overscroll-behavior: contain; }
+
+/* the page runs edge to edge (viewport-fit=cover): keep content clear of the notch */
+#ui {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.topbar {
+  height: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.toast-root { top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 14px); }
+
+/* 100vh includes the browser bars on phones; dvh is the visible height */
+.modal {
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+
+.net-pill { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---- touch: every target at least ~44px -------------------------------- */
+
+@media (pointer: coarse) {
+  .btn--sm { min-height: 44px; padding: 10px 16px; }
+  .seg__btn { min-height: 40px; padding: 8px 16px; }
+  .icon-btn { width: 44px; height: 44px; }
+  .step__btns .icon-btn { width: 44px; height: 44px; }
+  .modal__close { width: 44px; height: 44px; }
+  .nav__item { min-height: 44px; }
+  /* tappable words in "Soi lỗi": taller lines, roomier hit area */
+  .doc { line-height: 2.4; }
+  .spot { padding: 5px 3px; }
+}
+
+/* ---- portrait phone: bottom tab bar ------------------------------------ */
+
+@media (max-width: 760px) and (min-height: 501px) {
+  #ui { padding-top: env(safe-area-inset-top, 0px); }
+
+  .topbar {
+    order: 2;
+    height: calc(var(--topbar-h) + env(safe-area-inset-bottom, 0px));
+    padding: 0 6px env(safe-area-inset-bottom, 0px);
+    box-shadow: 0 -3px 0 #fff, 0 -6px 0 var(--navy-700), 0 -8px 18px rgba(10, 34, 102, 0.3);
+  }
+  .screen-root { order: 1; }
+
+  .nav { padding: 6px 0; }
+  .nav__item { flex: 1; font-size: 12px; padding: 4px 0; gap: 3px; white-space: nowrap; }
+  .nav__item.has-short .nav__full { display: none; }
+  .nav__item.has-short .nav__short { display: inline; }
+  .nav__item .icon { width: 24px; height: 24px; }
+  .user-chip { flex: none; }
+
+  .toast-root { top: calc(env(safe-area-inset-top, 0px) + 14px); }
+  .net-pill { bottom: calc(var(--topbar-h) + env(safe-area-inset-bottom, 0px) + 12px); }
+}
+
+/* ---- landscape phone: compact top bar ---------------------------------- */
+
+@media (max-height: 500px) {
+  :root { --topbar-h: 52px; }
+  .topbar { gap: 10px; padding-left: 12px; padding-right: 12px; }
+  .brand__text, .bell { display: none; }
+  .nav { flex: 1; justify-content: center; gap: 4px; padding: 5px 0; margin: 0; }
+  .nav__item { flex-direction: row; gap: 6px; min-width: 0; padding: 4px 12px; font-size: 13px; white-space: nowrap; }
+  .nav__item .icon { width: 20px; height: 20px; }
+  .user-chip { padding: 2px; }
+  .user-chip__text, .user-chip > .icon { display: none; }
+  .screen { padding-top: 14px; padding-bottom: 14px; }
+}
+
+/* ---- playing (a level, a live quiz) on a phone: hide the nav, these screens have their own back button */
+
+@media (max-width: 760px), (max-height: 500px) {
+  body[data-screen="level"] .topbar,
+  body[data-screen="quiz-join"] .topbar,
+  body[data-screen="quiz-host"] .topbar { display: none; }
+  body[data-screen="level"] #ui,
+  body[data-screen="quiz-join"] #ui,
+  body[data-screen="quiz-host"] #ui {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  body[data-screen="level"] .toast-root,
+  body[data-screen="quiz-join"] .toast-root,
+  body[data-screen="quiz-host"] .toast-root { top: calc(env(safe-area-inset-top, 0px) + 14px); }
+  body[data-screen="level"] .net-pill,
+  body[data-screen="quiz-join"] .net-pill,
+  body[data-screen="quiz-host"] .net-pill { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+}
+
+/* ---- tablets / small laptops (761–1100px): one-line nav, bottom row wraps -- */
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .topbar { gap: 10px; padding-left: 14px; padding-right: 14px; }
+  .brand__text { display: none; }
+  .nav { gap: 2px; }
+  .nav__item { min-width: 72px; padding: 4px 8px; font-size: 13px; white-space: nowrap; }
+  .home__bottom { flex-wrap: wrap; justify-content: center; gap: 12px 18px; }
+  .mission { flex: 1 1 280px; max-width: 380px; width: auto; }
+  .home__bottom .dock { order: 3; width: 100%; justify-content: center; }
+}
+
+/* ---- home on phones: the screen scrolls, the map is a long zig-zag (vertical when
+   held upright, horizontal when turned). Title and the start/dock row stay put. */
+
+@media (max-width: 760px) and (min-height: 501px), (max-height: 500px) {
+  .home {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    pointer-events: auto;
+    padding: 0 10px;
+  }
+  .home::-webkit-scrollbar { display: none; }
+  .home__title {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0 -10px;
+    padding: 10px 10px 18px;
+    background: linear-gradient(to bottom, rgba(var(--sky-top), 0.97) 70%, rgba(var(--sky-top), 0));
+    pointer-events: none;
+  }
+  /* height set from the layout's aspect in home.ts; taps are handed to the scene */
+  .home__map { pointer-events: auto; touch-action: pan-y; cursor: pointer; }
+  .home__bottom {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 0 -10px;
+    padding: 18px 10px 12px;
+    background: linear-gradient(to top, rgba(var(--sky-bottom), 0.96) 62%, rgba(var(--sky-bottom), 0));
+  }
+}
+@media (max-height: 500px) {
+  .home .game-logo { font-size: 26px; -webkit-text-stroke-width: 5px; }
+  .home__title { padding-bottom: 10px; }
+  .home__title .ribbon { display: none; }
+  /* short screen: the bottom row scrolls with the page so the map gets the height */
+  .home__bottom { position: static; flex-wrap: nowrap; justify-content: center; gap: 16px; padding-top: 10px; padding-bottom: 10px; background: none; }
+  .home__bottom .mission { display: none; }
+  .home__bottom .start-btn { margin: 0; font-size: 20px; padding: 10px 22px; }
+  .home__bottom .dock { width: auto; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 64px; }
+  .brand__mark { width: 40px; height: 40px; }
+}
+
+/* ---- home on phones: even dock, more room for the map -------------------- */
+
+@media (max-width: 760px) {
+  .home__bottom .dock {
+    width: 100%;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .dock__bubble { width: 50px; height: 50px; }
+  .dock__bubble .icon { width: 26px; height: 26px; }
+  .dock__item { font-size: 12px; gap: 8px; }
+  /* a smaller title leaves more height for the map */
+  .home .game-logo { font-size: 34px; -webkit-text-stroke-width: 6px; text-shadow: 0 4px 0 var(--navy-900); }
+  .home .ribbon { margin-top: 4px; font-size: 11px; padding: 4px 24px; }
+  /* the start button's rings, drop shadow and pulse reach ~16px below it: keep the dock clear */
+  .home__bottom { row-gap: 24px; }
+}
+@media (max-width: 760px) and (max-height: 740px) {
+  .home .game-logo { font-size: 32px; -webkit-text-stroke-width: 6px; }
+  .home .ribbon { margin-top: 4px; }
+  .home__bottom { row-gap: 22px; }
+  .start-btn { font-size: 20px; padding: 10px 22px; }
+}
+
+/* ---- boss fight on narrow screens -------------------------------------- */
+
+@media (max-width: 760px) {
+  .boss-hud { padding: 8px 10px 10px; }
+  .boss-hud__top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .fighter { min-width: 0; max-width: none; gap: 8px; padding: 6px 8px; }
+  .fighter__info strong { display: block; }
+  .fighter__boss-icon { width: 36px; height: 36px; }
+}
+
+/* ---- in-app (Vtool webview): the app shows its own title bar and account */
+
+.is-embedded .brand,
+.is-embedded [data-logout] { display: none; }

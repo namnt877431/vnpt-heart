@@ -52,7 +52,7 @@ const boot = async () => {
     (await apiGet<MeResponse>('/me').catch((e) => {
       if (e instanceof ApiError && e.status === 401) return null;
       throw e;
-    })) ?? (await showLogin());
+    })) ?? (await showLogin({ next: 'admin' }));
 
   if (me.role === 'player') {
     showGateMessage('Không có quyền truy cập', 'Trang quản trị chỉ dành cho Ban tổ chức. Liên hệ quản trị viên nếu bạn cần quyền soạn nội dung.');

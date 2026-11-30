@@ -20,6 +20,8 @@
 | 2026-11-22 | Trang quản trị là trang thứ 2 của client (DOM + template, như game), form sinh từ khai báo | Dùng lại style, kiểu dữ liệu, "Chơi thử" bằng chính game |
 | 2026-11-22 | Server chấm sao/điểm, bốc thăm Mystery; level đã đăng khóa `id`, xóa = lưu trữ | Chống sửa điểm phía trình duyệt; giữ tiến độ người chơi |
 | 2026-11-22 | Bản GitHub Pages giữ chế độ demo offline (mock) | Trình diễn công khai không cần server, không có dữ liệu thật |
+| 2026-11-30 | Đăng nhập qua **Vtool**: trong app mở game bằng **WebView** (không dùng iframe), chỉ cần xác nhận; bản web đăng nhập tài khoản Vtool. Cả hai qua mã dùng một lần | Người lao động đã có Vtool; WebView giữ cookie và toàn màn hình, iframe bị iOS chặn cookie |
+| 2026-11-30 | **Ưu tiên giao diện điện thoại** cho phần chơi | Phần lớn người chơi mở trong app Vtool trên điện thoại |
 | 2026-11-22 | Tạm gác trình chỉnh avatar ghép bộ phận | Bộ hình mã nguồn mở không hợp phong cách; cần bộ hình chibi riêng (hướng "chọn nhân vật làm sẵn") |
 
 ## Đã xong
@@ -41,12 +43,14 @@
 - [x] Client chế độ api (đăng nhập, tiến độ & BXH thật), vẫn giữ chế độ demo
 - [x] Trang quản trị: soạn level 10 dạng (form + JSON), chơi thử, đăng/hẹn giờ/gỡ, lịch sử & khôi phục; sửa chặng; duyệt tình huống → tạo level; người dùng/nhóm/import CSV; mùa & trao huy hiệu; thống kê; nhật ký; cấu hình
 - [x] Docker Compose (PostgreSQL, API, Caddy HTTPS), backup hằng ngày, hướng dẫn Ubuntu + Windows Server
+- [x] Tối ưu điện thoại: thanh menu dưới đáy (dọc), menu gọn (ngang), ẩn menu khi chơi, nút ≥ 44px, vùng tai thỏ, nút Back theo lịch sử, bản đồ ngủ khi chỉ là nền (đỡ pin)
+- [x] Đăng nhập Vtool phía game: trong app (xác nhận), bản web, chế độ nhúng, Vtool giả lập để thử; chờ API thật
 - [x] Ổn định: hàng đợi gửi lại kết quả khi mất mạng (không ghi trùng), timeout + thử lại API, font tự host, cache đúng; nhật ký lỗi theo tài khoản, chia nguyên nhân mạng / trình duyệt / cấu hình / máy chủ
 
 ## Tiếp theo (gợi ý thứ tự)
 
-**Trước khi mở cho nhân viên:** CNTT gửi thông số LDAP (URL, Base DN, tài khoản dịch vụ, thuộc tính tên đăng nhập)
-→ `AUTH_PROVIDER=ldap`; cài lên cloud Ubuntu (trong lúc còn tài khoản dev: chỉ mở cho mạng nội bộ/giới hạn IP);
+**Trước khi mở cho nhân viên:** đội Vtool trả lời câu hỏi và cấp API ([vtool.md](vtool.md)) → `VTOOL_MODE=live`,
+`PASSWORD_LOGIN=false`; cài lên cloud Ubuntu (trong lúc còn tài khoản dev: chỉ mở cho mạng nội bộ/giới hạn IP);
 chuyển repo sang private; tên miền + HTTPS; import danh sách nhóm; BTC chốt trọng số điểm nhóm.
 
 **Kỹ thuật còn lại:** test trình duyệt tự động chạy mỗi lần push (CI); chạy thử tải vài trăm người; gỡ đáp án khỏi `GET /content` và chấm từng câu ở server; luật trao huy hiệu tự động;

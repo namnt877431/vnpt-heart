@@ -6,14 +6,16 @@
 
 .quiz-player,
 .quiz-host {
-  width: min(960px, 96vw);
+  /* 100% of the screen's content box (it already has side padding), not 96vw */
+  width: min(960px, 100%);
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding: 18px;
 }
 .quiz-host {
-  width: min(1100px, 96vw);
+  width: min(1100px, 100%);
 }
 
 /* ---- join form ---- */
@@ -21,7 +23,9 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  width: 100%;
   max-width: 420px;
+  min-width: 0;
   margin: 8px auto 0;
 }
 .quiz-join__field {
@@ -32,6 +36,8 @@
   color: var(--ink);
 }
 .quiz-join__field input {
+  width: 100%;
+  min-width: 0;
   padding: 12px 14px;
   border: 3px solid var(--navy-700);
   border-radius: var(--radius-md);
@@ -436,16 +442,39 @@
 .quiz-pick__edit,
 .quiz-pick__row .f-icon {
   align-self: stretch;
-  width: 46px;
+  flex: none;
+  width: 52px;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--navy-700);
+  border-radius: var(--radius-md);
+  background: var(--panel-bg);
+  color: var(--navy-700);
+  cursor: pointer;
+  transition: background 0.15s, transform 0.08s;
+}
+.quiz-pick__row .f-icon:hover { background: var(--blue-100); }
+.quiz-pick__row .f-icon:active { transform: translateY(2px); }
+.quiz-pick__row .f-icon--danger { color: var(--red-700); border-color: var(--red-700); }
+.quiz-pick__row .f-icon--danger:hover { background: #ffe3e6; }
+/* narrow: title on its own line, details under it */
+@media (max-width: 560px) {
+  .quiz-pick__item { flex-wrap: wrap; gap: 4px 10px; padding: 12px 14px; }
+  .quiz-pick__title { flex-basis: 100%; }
+  .quiz-pick__edit,
+  .quiz-pick__row .f-icon { width: 46px; }
 }
 
 /* delete confirm actions */
 .qconfirm {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 18px;
 }
+.qconfirm .btn { min-width: 130px; }
 
 /* ================= in-game quiz editor (Kahoot-style) ================= */
 .qedit-screen {

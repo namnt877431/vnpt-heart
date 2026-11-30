@@ -89,6 +89,18 @@
   box-shadow: 0 0 0 2px var(--navy-700), 0 4px 0 2px var(--navy-900);
 }
 
+.btn--danger {
+  background: linear-gradient(180deg, #ff7a6b, var(--red-500) 55%, var(--red-700));
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--red-700), 0 5px 0 3px #6e0a14;
+}
+
+/* a button placed in a ribbon header must not inherit the ribbon's thick outlined title text */
+.panel__ribbon .btn {
+  -webkit-text-stroke: 0;
+  letter-spacing: 0;
+  font-size: 15px;
+}
+
 .btn--fire {
   height: 82px;
   padding: 0 28px;
@@ -509,6 +521,13 @@ body[data-scene="BossFight"] .toast-root { top: 34%; }
 .login-gate__error { padding: 8px 12px; border-radius: 10px; font-weight: 600; color: var(--red-700); background: #ffe3e6; }
 .login-gate__hint { text-align: center; color: var(--ink-soft); }
 .login-gate .field input { user-select: text; }
+.login-gate__card { min-width: 0; }
+.login-gate__card .btn { white-space: normal; text-align: center; line-height: 1.2; }
+.login-gate__or { display: flex; align-items: center; gap: 10px; color: var(--ink-soft); font-size: 13px; font-weight: 600; }
+.login-gate__or::before, .login-gate__or::after { content: ""; flex: 1; height: 1px; background: var(--blue-200); }
+.login-gate__who { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 2px var(--blue-200); }
+.login-gate__who strong { display: block; font-family: var(--font-display); font-size: 20px; color: var(--navy-700); }
+.login-gate__who small { color: var(--ink-soft); font-size: 14px; }
 
 /* ---- account box ------------------------------------------------------- */
 

@@ -72,8 +72,8 @@ export const quizHostScreen: ScreenModule = {
                   <span class="quiz-pick__title">${esc(q.title)}</span>
                   <span class="quiz-pick__meta">${q.questionCount} câu · ${q.perQuestionSec}s/câu</span>
                   ${icon('gamepad', 18)}</button>
-                <button class="f-icon quiz-pick__edit" data-action="edit-quiz" data-id="${esc(q.id)}" title="Sửa quiz">${icon('pencil', 16)}</button>
-                <button class="f-icon f-icon--danger" data-action="del-quiz" data-id="${esc(q.id)}" data-title="${esc(q.title)}" title="Xóa quiz">${icon('x', 16)}</button>
+                <button class="f-icon quiz-pick__edit" data-action="edit-quiz" data-id="${esc(q.id)}" title="Sửa quiz" aria-label="Sửa quiz">${icon('pencil', 20)}</button>
+                <button class="f-icon f-icon--danger" data-action="del-quiz" data-id="${esc(q.id)}" data-title="${esc(q.title)}" title="Xóa quiz" aria-label="Xóa quiz">${icon('trash', 20)}</button>
               </div>`,
             )
             .join('')
@@ -86,7 +86,7 @@ export const quizHostScreen: ScreenModule = {
           `<p>Xóa quiz “${esc(name)}”? Thao tác này không thể hoàn tác.</p>
            <div class="qconfirm">
              <button class="btn btn--ghost" data-no>Hủy</button>
-             <button class="btn btn--fire" data-yes>${icon('x', 16)} Xóa</button>
+             <button class="btn btn--danger" data-yes>${icon('trash', 18)} Xóa</button>
            </div>`,
           {
             title: 'XÓA QUIZ',

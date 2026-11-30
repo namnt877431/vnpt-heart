@@ -8,10 +8,10 @@ import { $$, esc, onAction } from './dom';
 import { icon } from './icons';
 import type { Router } from './router';
 
-/** Top navigation. `screen` is the router target; order = display order. */
-const NAV: { screen: ScreenId; label: string; icon: string }[] = [
-  { screen: 'home', label: 'Trang chủ', icon: 'home' },
-  { screen: 'games', label: 'Chơi game', icon: 'gamepad' },
+/** Top navigation. `screen` is the router target; order = display order. `short` = phone tab bar label. */
+const NAV: { screen: ScreenId; label: string; short?: string; icon: string }[] = [
+  { screen: 'home', label: 'Trang chủ', short: 'Bản đồ', icon: 'home' },
+  { screen: 'games', label: 'Chơi game', short: 'Trò chơi', icon: 'gamepad' },
   { screen: 'leaderboard', label: 'BXH', icon: 'trophy' },
   { screen: 'badges', label: 'Huy hiệu', icon: 'medal' },
   { screen: 'group', label: 'Nhóm', icon: 'users' },
@@ -33,8 +33,8 @@ export const mountShell = (ui: HTMLElement): HTMLElement => {
       </a>
       <nav class="nav" aria-label="Điều hướng chính">
         ${NAV.map((n) => `
-          <button class="nav__item" data-action="nav" data-screen="${n.screen}">
-            ${icon(n.icon, 26)}<span>${esc(n.label)}</span>
+          <button class="nav__item${n.short ? ' has-short' : ''}" data-action="nav" data-screen="${n.screen}">
+            ${icon(n.icon, 26)}<span class="nav__full">${esc(n.label)}</span>${n.short ? `<span class="nav__short">${esc(n.short)}</span>` : ''}
           </button>`).join('')}
       </nav>
       <div class="topbar__right">

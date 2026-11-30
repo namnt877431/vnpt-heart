@@ -6,20 +6,23 @@ import './styles/components.css';
 import './styles/screens.css';
 import './styles/games.css';
 import './styles/quiz.css';
+import './styles/mobile.css';
+import './core/embed';
 import type { AdminLevel, ContentResponse, MeResponse } from '../../shared/api-types';
 import { DPR } from './core/display';
 import { bus } from './core/events';
 import { installErrorReporting } from './core/error-report';
-import { loadProgress } from './core/progress';
+import { isChapterUnlocked, loadProgress } from './core/progress';
 import { API_MODE, ApiError, apiGet, setUnauthorizedHandler } from './data/api';
-import { setChapters } from './data/content';
+import { getChapter, setChapters } from './data/content';
 import type { GameSpec } from './data/game-types';
 import { setMe } from './data/player';
 import { BootScene } from './scenes/BootScene';
 import { BossFightScene } from './scenes/BossFightScene';
 import { MapScene } from './scenes/MapScene';
 import { PreloaderScene } from './scenes/PreloaderScene';
-import { closeGate, showGateMessage, showLogin } from './ui/login';
+import { closeGate, finishVtoolLogin, showGateMessage, showLogin, vtoolReturn } from './ui/login';
+import { toast } from './ui/components/overlay';
 import { createRouter } from './ui/router';
 import { bindShell, mountShell } from './ui/shell';
 
@@ -38,10 +41,14 @@ let previewSpec: GameSpec | null = null;
 
 const loadFromServer = async (): Promise<boolean> => {
   setUnauthorizedHandler(() => location.reload());
-  const me = await apiGet<MeResponse>('/me').catch((e) => {
-    if (e instanceof ApiError && e.status === 401) return null;
-    throw e;
-  });
+  // opened from the Vtool app (or back from Vtool's login page) with a one-time code
+  const fromVtool = vtoolReturn();
+  const me = fromVtool
+    ? await finishVtoolLogin(fromVtool)
+    : await apiGet<MeResponse>('/me').catch((e) => {
+        if (e instanceof ApiError && e.status === 401) return null;
+        throw e;
+      });
   setMe(me ?? (await showLogin()));
 
   const content = await apiGet<ContentResponse>('/content');
@@ -79,7 +86,14 @@ const startGame = () => {
     bindShell(ui, router);
     bus.on('chapter:select', ({ chapterId }) => {
       // islands are only clickable on the home screen (elsewhere the map is a dimmed backdrop)
-      if (router.current() === 'home') router.go('chapter', { chapterId });
+      if (router.current() !== 'home') return;
+      const chapter = getChapter(chapterId);
+      // a locked island stays on the map (it shakes); say why instead of opening it
+      if (chapter && !isChapterUnlocked(chapter)) {
+        toast(`Chặng ${chapter.order} đang khóa: hoàn thành chặng trước để mở`, 'lock');
+        return;
+      }
+      router.go('chapter', { chapterId });
     });
     if (previewSpec) router.go('level', { spec: previewSpec });
     else router.go('home');

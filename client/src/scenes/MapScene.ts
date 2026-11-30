@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { ASSETS } from '../config/assets';
-import { MAP_LAYOUTS, mapLayoutFor, type MapLayout, type MapLayoutMode } from '../config/layout';
+import { MAP_LAYOUTS, fitMapLayout, type MapLayout, type MapLayoutMode } from '../config/layout';
 import { COLORS, FONT_BODY, outlinedText } from '../config/theme';
-import { fitWorldToRect } from '../core/display';
+import { DPR, fitWorldToRect } from '../core/display';
 import { bus } from '../core/events';
 import { chapterStars, currentChapter, isChapterDone, isChapterUnlocked } from '../core/progress';
 import { CHAPTERS, type Chapter } from '../data/content';
@@ -44,6 +44,12 @@ export class MapScene extends Phaser.Scene {
   private mode: MapLayoutMode = 'landscape';
   private layout: MapLayout = MAP_LAYOUTS.landscape;
   private islands: Island[] = [];
+  /** Outer container per chapter order: positioned by the layout (its child bobs). */
+  private islandNodes = new Map<number, Phaser.GameObjects.Container>();
+  /** What a tap on an island does (shared by canvas taps and `map:tap` from the DOM). */
+  private islandSelect = new Map<number, () => void>();
+  private cloudSea: Phaser.GameObjects.Image[] = [];
+  private sparkles: Phaser.GameObjects.Image[] = [];
 
   constructor() {
     super('Map');
@@ -52,8 +58,11 @@ export class MapScene extends Phaser.Scene {
   create(): void {
     this.segments = [];
     this.drifters = [];
-    this.mode = this.currentMode();
-    this.layout = MAP_LAYOUTS[this.mode];
+    this.islandNodes.clear();
+    this.islandSelect.clear();
+    this.cloudSea = [];
+    this.sparkles = [];
+    ({ mode: this.mode, layout: this.layout } = this.currentFit());
     const current = currentChapter();
     this.islands = CHAPTERS.map((chapter) => ({
       chapter,
@@ -73,10 +82,12 @@ export class MapScene extends Phaser.Scene {
 
     const offLayout = bus.on('layout:safe-area', () => this.fitCamera());
     const offProgress = bus.on('progress:changed', () => this.scene.isActive() && this.scene.restart());
+    const offTap = bus.on('map:tap', ({ x, y }) => this.tapAt(x, y));
     this.scale.on(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       offLayout();
       offProgress();
+      offTap();
       this.scale.off(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
     });
     this.fitCamera();
@@ -91,21 +102,56 @@ export class MapScene extends Phaser.Scene {
     }
   }
 
-  /** Layout mode that suits the current safe area (or the whole canvas). */
-  private currentMode(): MapLayoutMode {
+  /** Arrangement + spread layout for the current safe area (or the whole canvas). */
+  private currentFit(): { mode: MapLayoutMode; layout: MapLayout } {
     const r = bus.latest('layout:safe-area');
-    return r ? mapLayoutFor(r.width, r.height) : mapLayoutFor(this.scale.width, this.scale.height);
+    return r ? fitMapLayout(r.width, r.height) : fitMapLayout(this.scale.width, this.scale.height);
   }
 
   private fitCamera(): void {
-    if (this.currentMode() !== this.mode) {
-      this.scene.restart(); // orientation flipped: rebuild islands with the other layout
+    const fit = this.currentFit();
+    if (fit.mode !== this.mode) {
+      this.scene.restart(); // another arrangement (e.g. phone rotated): rebuild the islands
       return;
     }
+    if (fit.layout !== this.layout) this.applyLayout(fit.layout);
     fitWorldToRect(
       this.cameras.main, this.scale.width, this.scale.height,
       this.layout.view, bus.latest('layout:safe-area'),
     );
+  }
+
+  /** Same arrangement, new spacing: move islands, bridges and the cloud band (no rebuild). */
+  private applyLayout(layout: MapLayout): void {
+    const same = JSON.stringify(layout.positions) === JSON.stringify(this.layout.positions);
+    this.layout = layout;
+    if (same) return;
+    for (const [order, node] of this.islandNodes) {
+      const p = layout.positions[order];
+      node.setPosition(p.x, p.y).setDepth(10 + p.y / 100);
+    }
+    this.segments = [];
+    this.buildPaths();
+    for (const img of [...this.cloudSea, ...this.sparkles]) {
+      this.tweens.killTweensOf(img);
+      img.destroy();
+    }
+    this.cloudSea = [];
+    this.sparkles = [];
+    this.createSparkles();
+    this.createCloudSea();
+  }
+
+  /** A tap handed over by the DOM (viewport CSS px): select the island under it, if any. */
+  private tapAt(x: number, y: number): void {
+    const w = this.cameras.main.getWorldPoint(x * DPR, y * DPR);
+    for (const [order, node] of this.islandNodes) {
+      // island + building above it, name plate below
+      if (Math.abs(w.x - node.x) < 150 && w.y > node.y - 260 && w.y < node.y + 175) {
+        this.islandSelect.get(order)?.();
+        return;
+      }
+    }
   }
 
   // ---------------------------------------------------------------- islands
@@ -114,7 +160,11 @@ export class MapScene extends Phaser.Scene {
     const { chapter } = isl;
     const pos = this.layout.positions[chapter.order];
     const locked = isl.status === 'locked';
-    const c = this.add.container(pos.x, pos.y).setDepth(10 + pos.y / 100);
+    // outer: placed by the layout; c: the island itself, which bobs inside it
+    const node = this.add.container(pos.x, pos.y).setDepth(10 + pos.y / 100);
+    const c = this.add.container(0, 0);
+    node.add(c);
+    this.islandNodes.set(chapter.order, node);
 
     const island = this.add.image(0, 0, ASSETS.island.key).setOrigin(0.5, 0.33).setScale(ISLAND_SCALE);
     const treeL = this.add.image(-105, 8, ASSETS.tree.key).setOrigin(0.5, 1).setScale(0.36);
@@ -135,9 +185,15 @@ export class MapScene extends Phaser.Scene {
 
     // floating bob, staggered per island
     this.tweens.add({
-      targets: c, y: pos.y - 9, duration: 2100 + chapter.order * 260,
+      targets: c, y: -9, duration: 2100 + chapter.order * 260,
       yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: chapter.order * 180,
     });
+
+    const select = () => {
+      if (locked) this.tweens.add({ targets: c, x: 8, duration: 50, yoyo: true, repeat: 3, ease: 'Sine.inOut' });
+      bus.emit('chapter:select', { chapterId: chapter.id });
+    };
+    this.islandSelect.set(chapter.order, select);
 
     for (const hit of [island, building]) {
       hit.setInteractive({ useHandCursor: true });
@@ -145,7 +201,7 @@ export class MapScene extends Phaser.Scene {
       hit.on('pointerout', () => this.tweens.add({ targets: c, scale: 1, duration: 140 }));
       hit.on('pointerup', (p: Phaser.Input.Pointer) => {
         // Phaser also reports pointerup for releases over DOM UI on top of the canvas; ignore those.
-        if (p.event?.target === this.game.canvas) bus.emit('chapter:select', { chapterId: chapter.id });
+        if (p.event?.target === this.game.canvas) select();
       });
     }
   }
@@ -279,6 +335,7 @@ export class MapScene extends Phaser.Scene {
     for (let x = v.x - 1200; x < v.x + v.width + 1200; x += 230) {
       const img = this.add.image(x, v.y + v.height + 110 + (Math.abs(x) % 3) * 12, ASSETS.cloud.key)
         .setScale(0.95).setAlpha(0.95).setDepth(40);
+      this.cloudSea.push(img);
       this.tweens.add({ targets: img, y: img.y - 10, duration: 3000 + (Math.abs(x) % 5) * 300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }
   }
@@ -290,6 +347,7 @@ export class MapScene extends Phaser.Scene {
         Phaser.Math.Between(this.layout.view.y + 60, this.layout.view.y + this.layout.view.height - 60),
         'sparkle',
       ).setDepth(5).setAlpha(0).setScale(0.4).setTint(i % 3 === 0 ? COLORS.gold : 0xdff6ff);
+      this.sparkles.push(s);
       this.tweens.add({
         targets: s, alpha: 0.9, scale: 0.8, duration: 900, yoyo: true, repeat: -1,
         delay: Phaser.Math.Between(0, 4000), repeatDelay: Phaser.Math.Between(1500, 4000),

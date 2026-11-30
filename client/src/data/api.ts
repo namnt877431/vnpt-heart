@@ -11,6 +11,9 @@
 export const API_MODE = import.meta.env.VITE_BACKEND === 'api';
 
 const BASE = `${import.meta.env.VITE_API_BASE ?? ''}/api`;
+
+/** URL of an API path, for full-page navigation (e.g. the Vtool login redirect). */
+export const apiUrl = (path: string): string => BASE + path;
 const TIMEOUT_MS = 15_000;
 
 export class ApiError extends Error {

@@ -15,7 +15,10 @@ không có trang quản trị)
 | 10 dạng mini-game, sao/điểm, Double XP, chơi lại, xem giải thích | ✅ Xong |
 | BXH tuần/tháng/mùa, thi đua nhóm, vinh danh, huy hiệu, chia sẻ tình huống | ✅ Xong |
 | Máy chủ + CSDL (PostgreSQL): lưu tiến độ, máy chủ tự chấm điểm, chặn gửi điểm giả | ✅ Xong |
-| Đăng nhập: tài khoản thử (dev) và LDAP nội bộ | ✅ Xong, LDAP **chờ CNTT gửi thông số** |
+| Đăng nhập: trong app Vtool (chỉ cần xác nhận) và bản web bằng tài khoản Vtool; tài khoản thử (dev), LDAP | ✅ Phía game xong, chạy thử bằng Vtool giả lập. **Chờ tài liệu API của đội Vtool** ([docs/vtool.md](docs/vtool.md)) |
+| Tối ưu điện thoại: menu dưới đáy, toàn màn hình khi chơi, nút đủ to, tai thỏ, nút Back, đỡ pin; bản đồ zigzag dọc cuộn được, đảo to | ✅ Xong |
+| Quiz trực tiếp kiểu Kahoot, avatar, đăng nhập OneBSS bản thử (v0.4) | ✅ Xong, đã chạy trên cloud |
+| Kiểm tra bố cục tự động ở 10 cỡ màn hình (`npm run check:layout`) | ✅ Xong |
 | Trang quản trị cho BTC: soạn level 10 dạng, chơi thử, đăng/hẹn giờ, lịch sử; duyệt tình huống; người chơi/nhóm; mùa, huy hiệu; thống kê; cấu hình | ✅ Xong |
 | Đóng gói cài máy chủ (Docker cho Ubuntu, có hướng dẫn Windows Server), sao lưu hằng ngày | ✅ Xong, **chưa cài lên máy chủ cloud** |
 | Chịu được mạng chập chờn: mất mạng không mất kết quả, tự gửi lại, không ghi trùng | ✅ Xong |
@@ -30,9 +33,9 @@ Chi tiết từng phần và quyết định đã chốt: [docs/roadmap.md](docs
 
 | Việc | Ai |
 |---|---|
-| Gửi thông số LDAP (URL `ldaps://`, Base DN, tài khoản dịch vụ, thuộc tính tên đăng nhập), xác nhận máy chủ cloud kết nối được tới LDAP | CNTT |
+| Trả lời các câu hỏi ở mục 5 của [docs/vtool.md](docs/vtool.md); mở game trong app bằng WebView; cấp API đổi mã đăng nhập | Đội Vtool |
 | Cài lên máy chủ cloud Ubuntu, gắn tên miền + HTTPS, bật sao lưu theo [deploy/README.md](deploy/README.md) | Kỹ thuật |
-| Chuyển sang `AUTH_PROVIDER=ldap`, đặt `ADMIN_USERNAMES` là tài khoản thật của người quản trị | Kỹ thuật |
+| Nối API Vtool thật (`VTOOL_MODE=live`), tắt tài khoản thử, đặt `ADMIN_USERNAMES` là tài khoản thật của người quản trị | Kỹ thuật |
 | Chuyển repo GitHub sang **private** | Chủ repo |
 | Soạn nội dung chính thức trong trang quản trị, thay nội dung mẫu | BTC |
 | Chốt trọng số điểm nhóm, mốc tuần/tháng/mùa, tiêu chí vinh danh/huy hiệu; nhập danh sách nhóm | BTC |

@@ -34,6 +34,14 @@ export const config = {
     userAttr: env.LDAP_USER_ATTR ?? 'sAMAccountName',
     tlsVerify: env.LDAP_TLS_VERIFY !== 'false',
   },
+  /** false = no username/password form (only Vtool), e.g. once Vtool login is live. */
+  passwordLogin: env.PASSWORD_LOGIN !== 'false',
+  vtool: {
+    /** off | mock (test logins, only with AUTH_PROVIDER=dev) | live (real Vtool API) */
+    mode: (env.VTOOL_MODE ?? 'off') as 'off' | 'mock' | 'live',
+    /** live: absolute URL Vtool's login page sends the browser back to, e.g. https://game.example.vn/?login=vtool */
+    redirectUri: env.VTOOL_REDIRECT_URI ?? '',
+  },
   adminUsernames: list(env.ADMIN_USERNAMES),
   uploadDir: env.UPLOAD_DIR ?? './.data/uploads',
   cookieSecure: env.COOKIE_SECURE === 'true',
