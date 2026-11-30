@@ -5,6 +5,7 @@ import './styles/base.css';
 import './styles/components.css';
 import './styles/screens.css';
 import './styles/games.css';
+import './styles/quiz.css';
 import type { AdminLevel, ContentResponse, MeResponse } from '../../shared/api-types';
 import { DPR } from './core/display';
 import { bus } from './core/events';

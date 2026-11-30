@@ -404,11 +404,22 @@
   --pad: 0px;
   width: min(640px, 100%);
   max-height: calc(100vh - 32px);
-  overflow: auto;
+  /* No overflow here: the ribbon bleeds -3px over the border on purpose, and a
+     scroll container would turn that bleed into a stray horizontal scrollbar.
+     The body scrolls instead, so the ribbon + close button stay pinned. */
+  display: flex;
+  flex-direction: column;
   animation: pop 0.22s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
-.modal__body { padding: 20px; }
+.modal > .panel__ribbon { flex: none; }
+
+.modal__body {
+  padding: 20px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+}
 
 .modal__close {
   position: absolute;

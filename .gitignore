@@ -7,3 +7,6 @@ dist/
 docs/*.docx
 deploy/.env
 deploy/backups/
+
+# Ghi chú triển khai nội bộ (có Token-id OneBSS, thông tin VPS) — không công khai
+docs/deploy-onebss.md

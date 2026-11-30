@@ -8,6 +8,8 @@ export interface ScreenParams {
   sample?: GameType | 'mystery';
   /** Explicit spec (a Mystery Level outcome); recorded under `levelId` if present. */
   spec?: GameSpec;
+  /** Quiz editor: the quiz to edit (omit to create a new one). */
+  quizId?: string;
 }
 
 export interface ScreenContext {

@@ -27,6 +27,8 @@ export interface GameEvents {
   'progress:error': { message: string };
   /** API mode: connection state and results waiting to be re-sent. */
   'net:status': { online: boolean; pending: number };
+  /** Player's custom avatar (character builder) changed. */
+  'avatar:changed': void;
   /**
    * The current screen's free area (element with [data-safe-area]) that the
    * active scene should fit its world into; null = whole viewport.

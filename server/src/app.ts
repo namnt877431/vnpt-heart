@@ -15,8 +15,10 @@ import { classifyServerError, recordError } from './services/errors';
 import { adminContentRoutes } from './routes/admin/content';
 import { adminOpsRoutes } from './routes/admin/ops';
 import { adminPeopleRoutes } from './routes/admin/people';
+import { adminQuizRoutes } from './routes/admin/quiz';
 import { authRoutes } from './routes/auth';
 import { playerRoutes } from './routes/player';
+import { quizRoutes } from './routes/quiz';
 
 export interface AppDeps {
   config: Config;
@@ -70,11 +72,13 @@ export const buildApp = async ({ config, db, provider, logger = true }: AppDeps)
     async (api) => {
       await api.register(authRoutes(provider ?? createProvider(config, db)));
       await api.register(playerRoutes);
+      await api.register(quizRoutes, { prefix: '/quiz' });
       await api.register(
         async (admin) => {
           await admin.register(adminContentRoutes);
           await admin.register(adminPeopleRoutes);
           await admin.register(adminOpsRoutes);
+          await admin.register(adminQuizRoutes);
         },
         { prefix: '/admin' },
       );

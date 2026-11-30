@@ -1,10 +1,11 @@
 import { ASSETS } from '../../config/assets';
+import { getAvatar } from '../../core/avatar-store';
 import { currentChapter, dailyMission, nextLevelIndex, resetProgress } from '../../core/progress';
 import { API_MODE } from '../../data/api';
 import { me } from '../../data/player';
 import { fetchGroups, fetchLeaderboard, playerStats } from '../../data/selectors';
 import { fillAsync } from '../components/async';
-import { avatar } from '../components/avatar';
+import { avatarSvg } from '../components/avatar-build';
 import { comingSoon, openModal, toast } from '../components/overlay';
 import { progressBar } from '../components/progress';
 import { groupRankList, playerRankList } from '../components/rank-list';
@@ -14,6 +15,7 @@ import { watchSafeArea } from '../safe-area';
 import type { ScreenModule } from './types';
 
 const DOCK = [
+  { action: 'quiz', label: 'Đố vui (Quiz)', icon: 'gamepad' },
   { action: 'badges', label: 'Bảng thành tích', icon: 'trophy' },
   { action: 'share', label: 'Chia sẻ tình huống', icon: 'chat' },
   { action: 'guide', label: 'Hướng dẫn', icon: 'book' },
@@ -35,7 +37,7 @@ export const homeScreen: ScreenModule = {
         <aside class="home__left">
           <section class="panel profile-card">
             <div class="profile-card__head">
-              ${avatar(me.name, 60)}
+              <button class="profile-card__av" data-action="avatar" title="Tùy chỉnh nhân vật">${avatarSvg(getAvatar(), 60)}</button>
               <div>
                 <strong>${esc(me.name)}</strong>
                 <small>${esc(me.role)}</small>
@@ -47,7 +49,7 @@ export const homeScreen: ScreenModule = {
             </div>
             ${progressBar(stats.xpInLevel, stats.xpNext, 'xp')}
             <div class="profile-card__stars">${icon('star', 30, 'c-gold')}<b>${fmt(stats.points)}</b><span class="season-chip">Mùa 1</span></div>
-            <button class="btn btn--blue btn--sm btn--block" data-action="profile">Xem chi tiết ${icon('chevronRight', 16)}</button>
+            <button class="btn btn--blue btn--sm btn--block" data-action="avatar">Tùy chỉnh nhân vật ${icon('chevronRight', 16)}</button>
           </section>
           <p class="slogan">Cùng VNPT<br/>kiến tạo công nghệ<br/>vì cộng đồng ${icon('heart', 18)}</p>
           <div class="mascot">
@@ -126,8 +128,9 @@ export const homeScreen: ScreenModule = {
       leaderboard: () => go('leaderboard'),
       group: () => go('group'),
       badges: () => go('badges'),
-      profile: () => comingSoon('Hồ sơ chi tiết'),
+      avatar: () => go('avatar'),
       mission: () => comingSoon('Chi tiết nhiệm vụ'),
+      quiz: () => go('quiz-join'),
       share: () => go('share'),
       settings: () => openModal(API_MODE ? SETTINGS_API_HTML : SETTINGS_HTML, {
         title: 'CÀI ĐẶT',

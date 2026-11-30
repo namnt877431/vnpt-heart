@@ -2,6 +2,7 @@ import type { Config } from '../config';
 import type { Db } from '../db/client';
 import { devProvider } from './dev';
 import { ldapProvider } from './ldap';
+import { onebssProvider } from './onebss';
 
 /** Who the directory says the person is. Missing fields fall back to what's stored. */
 export interface Identity {
@@ -23,4 +24,8 @@ export interface AuthProvider {
 }
 
 export const createProvider = (config: Config, db: Db): AuthProvider =>
-  config.authProvider === 'ldap' ? ldapProvider(config.ldap) : devProvider(db);
+  config.authProvider === 'ldap'
+    ? ldapProvider(config.ldap)
+    : config.authProvider === 'onebss'
+      ? onebssProvider(config.onebss)
+      : devProvider(db);

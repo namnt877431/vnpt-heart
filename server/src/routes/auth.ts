@@ -6,7 +6,24 @@ import type { AuthProvider } from '../auth/provider';
 import { createSession, deleteSession, SESSION_COOKIE } from '../auth/session';
 import { groups, users } from '../db/schema';
 import { HttpError, requireUser, type SessionUser } from '../http';
+import { slug } from './admin/people';
+import type { Db } from '../db/client';
 import { classifyServerError, recordError } from '../services/errors';
+
+/**
+ * Reconcile the directory's unit (from SSO/OneBSS/LDAP) against our own list of
+ * competition groups and return the matching group id, or null.
+ *
+ * Matches on the normalised NAME (accent/case/punctuation-insensitive, via the
+ * same `slug` used for import), so "Nhóm Kỹ Thuật" ↔ a group named "Nhóm Kỹ thuật".
+ * We only MATCH existing groups — we never create one here, so the group list
+ * stays curated by BTC (unlike CSV import, which may add groups).
+ */
+export const matchGroupByUnit = async (db: Db, unit: string): Promise<string | null> => {
+  const key = slug(unit);
+  const rows = await db.select({ id: groups.id, name: groups.name }).from(groups);
+  return rows.find((g) => g.id === key || slug(g.name) === key)?.id ?? null;
+};
 
 const loginBody = z.object({ username: z.string().trim().min(1).max(100), password: z.string().min(1).max(200) });
 
@@ -75,6 +92,15 @@ export const authRoutes = (provider: AuthProvider) => async (app: FastifyInstanc
         .insert(users)
         .values({ username, name: identity.name ?? username, ...profile, role: isAdmin ? 'admin' : 'player' })
         .returning();
+    }
+
+    // Auto-join a competition group by matching the directory unit to our list.
+    // Only when the user has no group yet, so a manual assignment in admin wins.
+    if (!user.groupId && identity.unit) {
+      const groupId = await matchGroupByUnit(db, identity.unit);
+      if (groupId) {
+        [user] = await db.update(users).set({ groupId }).where(eq(users.id, user.id)).returning();
+      }
     }
 
     const session = await createSession(db, user.id, config.sessionDays);

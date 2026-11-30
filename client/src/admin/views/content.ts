@@ -20,6 +20,7 @@ export const contentView: AdminView = (root, ctx) => {
         `<label class="adm-check"><input type="checkbox" data-archived ${showArchived ? 'checked' : ''}/> Hiện level lưu trữ</label>`,
         'Mỗi chặng là một hòn đảo trên bản đồ. Level <b>Nháp</b> chỉ BTC thấy; <b>Đăng</b> để người chơi thấy (có thể hẹn giờ mở).',
       )}
+      <div class="adm-grid">
       ${chapters
         .map((c) => {
           const levels = c.levels.filter((l) => showArchived || l.status !== 'archived');
@@ -58,7 +59,8 @@ export const contentView: AdminView = (root, ctx) => {
             </table>` : '<p class="adm-muted adm-empty">Chưa có level nào.</p>'}
           </section>`;
         })
-        .join('')}`;
+        .join('')}
+      </div>`;
   };
 
   const load = async () => {

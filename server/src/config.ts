@@ -16,7 +16,16 @@ export const config = {
   host: env.HOST ?? '0.0.0.0',
   databaseUrl: env.DATABASE_URL ?? 'pglite://./.data/pglite',
   migrationsDir: env.MIGRATIONS_DIR ?? './drizzle',
-  authProvider: (env.AUTH_PROVIDER ?? 'dev') as 'dev' | 'ldap',
+  authProvider: (env.AUTH_PROVIDER ?? 'dev') as 'dev' | 'ldap' | 'onebss',
+  onebss: {
+    loginUrl: env.ONEBSS_LOGIN_URL ?? 'https://api-onebss.vnpt.vn/quantri/user/xacthuc_tapdoan_v3',
+    tokenId: env.ONEBSS_TOKEN_ID ?? '',
+    macAddress: env.ONEBSS_MAC_ADDRESS ?? 'WEB',
+    mobileId: env.ONEBSS_MOBILE_ID ?? '',
+    deviceId: env.ONEBSS_DEVICE_ID ?? '',
+    otpType: Number(env.ONEBSS_OTP_TYPE ?? 0),
+    timeoutMs: Number(env.ONEBSS_TIMEOUT_MS ?? 8000),
+  },
   ldap: {
     url: env.LDAP_URL ?? '',
     baseDn: env.LDAP_BASE_DN ?? '',

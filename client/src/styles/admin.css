@@ -76,7 +76,11 @@ hr { width: 100%; border: 0; border-top: 1px solid var(--blue-200); margin: 4px 
 .adm-user b { display: block; }
 .adm-user small { opacity: 0.75; }
 
-.adm-main { padding: 24px 28px 60px; max-width: 1280px; width: 100%; }
+.adm-main { padding: 24px 32px 60px; max-width: 1440px; width: 100%; margin-inline: auto; }
+
+/* Wide screens: flow cards into columns instead of stretching each row. */
+.adm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(640px, 1fr)); gap: 18px; align-items: start; }
+.adm-grid .adm-card { margin-bottom: 0; }
 
 .adm-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .adm-head h1 { font-family: var(--font-display); font-size: 28px; line-height: 1.1; color: var(--navy-700); }

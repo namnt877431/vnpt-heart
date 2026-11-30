@@ -18,6 +18,7 @@ import {
 import type { LevelKind } from '../../../shared/content-types';
 import type { GameSpec } from '../../../shared/game-types';
 import type { ErrorCategory, LevelStatus, Role, StoryStatus } from '../../../shared/api-types';
+import type { QuizLeaderRow, QuizQuestion, QuizStatus } from '../../../shared/quiz';
 
 /**
  * Database schema. After editing: `npm run db:generate` (writes a SQL migration
@@ -264,6 +265,48 @@ export const errorEvents = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('error_events_report_idx').on(t.reportId, t.createdAt), index('error_events_user_idx').on(t.userId)],
+);
+
+/**
+ * Live Kahoot-style quiz. `quizzes` is the authored bank; a live run of one is
+ * a `quiz_sessions` row (PIN, status, final podium snapshot). The in-flight
+ * state (current question, who answered, running score) lives in memory on the
+ * server — only final per-player standings are persisted here.
+ */
+export const quizzes = pgTable('quizzes', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  title: text('title').notNull(),
+  description: text('description').notNull().default(''),
+  perQuestionSec: integer('per_question_sec').notNull().default(20),
+  questions: jsonb('questions').$type<QuizQuestion[]>().notNull().default(sql`'[]'::jsonb`),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const quizSessions = pgTable('quiz_sessions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  quizId: uuid('quiz_id').references(() => quizzes.id, { onDelete: 'set null' }),
+  hostId: uuid('host_id').references(() => users.id, { onDelete: 'set null' }),
+  /** 6-digit join code; unique only among the currently-active sessions (reused over time). */
+  pin: text('pin').notNull(),
+  status: text('status').$type<QuizStatus>().notNull().default('lobby'),
+  startedAt: createdAt(),
+  endedAt: timestamp('ended_at', { withTimezone: true }),
+  /** Final podium snapshot, written when the session ends. */
+  results: jsonb('results').$type<QuizLeaderRow[] | null>(),
+});
+
+export const quizSessionPlayers = pgTable(
+  'quiz_session_players',
+  {
+    sessionId: uuid('session_id').notNull().references(() => quizSessions.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    nickname: text('nickname').notNull().default(''),
+    score: integer('score').notNull().default(0),
+    correctCount: integer('correct_count').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.sessionId, t.userId] })],
 );
 
 export const auditLog = pgTable('audit_log', {

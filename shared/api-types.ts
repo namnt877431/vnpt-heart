@@ -2,6 +2,7 @@ import type { Chapter, LevelKind } from './content-types';
 import type { Badge, GroupRank, Honor, Mission, RankEntry, RankPeriod } from './domain-types';
 import type { GameSpec } from './game-types';
 import type { MysteryOutcome } from './mystery';
+import type { QuizQuestion, QuizStatus } from './quiz';
 
 /**
  * Request/response shapes of the HTTP API (server/ ↔ client/ game & admin).
@@ -310,6 +311,69 @@ export interface Settings {
   bonusCapPerDay: number;
   /** Group ranking score = avg·w.avg + participation%·w.participation + bonus·w.bonus */
   groupWeights: { avg: number; participation: number; bonus: number };
+}
+
+// ------------------------------------------------------------- live quiz (Kahoot)
+
+/** A saved quiz in the bank (list / admin). */
+export interface QuizSummary {
+  id: string;
+  title: string;
+  description: string;
+  questionCount: number;
+  perQuestionSec: number;
+  updatedAt: string;
+}
+
+export interface QuizDetail extends QuizSummary {
+  questions: QuizQuestion[];
+}
+
+export interface QuizSaveRequest {
+  title: string;
+  description: string;
+  perQuestionSec: number;
+  questions: QuizQuestion[];
+}
+
+/** Host creates a live session from a quiz → gets a PIN. */
+export interface CreateSessionRequest {
+  quizId: string;
+}
+
+export interface QuizSessionInfo {
+  sessionId: string;
+  pin: string;
+  quizId: string;
+  title: string;
+  total: number;
+  status: QuizStatus;
+}
+
+/** Player joins a live session by PIN (identity comes from the login cookie). */
+export interface JoinRequest {
+  pin: string;
+  nickname?: string;
+}
+
+export interface JoinResponse {
+  sessionId: string;
+  pin: string;
+  title: string;
+  nickname: string;
+  total: number;
+  status: QuizStatus;
+}
+
+export interface AnswerRequest {
+  sessionId: string;
+  index: number;
+  /** Chosen option index/indices (several for a multi-answer question). */
+  choice: number[];
+}
+
+export interface AnswerResponse {
+  accepted: boolean;
 }
 
 export interface ApiError {
