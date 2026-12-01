@@ -22,6 +22,8 @@
 | 2026-11-22 | Bản GitHub Pages giữ chế độ demo offline (mock) | Trình diễn công khai không cần server, không có dữ liệu thật |
 | 2026-11-30 | Đăng nhập qua **Vtool**: trong app mở game bằng **WebView** (không dùng iframe), chỉ cần xác nhận; bản web đăng nhập tài khoản Vtool. Cả hai qua mã dùng một lần | Người lao động đã có Vtool; WebView giữ cookie và toàn màn hình, iframe bị iOS chặn cookie |
 | 2026-11-30 | **Ưu tiên giao diện điện thoại** cho phần chơi | Phần lớn người chơi mở trong app Vtool trên điện thoại |
+| 2026-12-01 | Xem hình bằng `npm run render:assets` (resvg-js); **không cài skill `codeart2d`** | Cần xem SVG mà không chạy game; codeart2d là bộ Python cho pixel art/vector phẳng, tự ghi không làm nhân vật > 64px, không hợp chibi có gradient |
+| 2026-12-01 | Logo VNPT trên ngực mascot: ChatGPT đặt theo **file logo chính thức** đính kèm | Giữ nhận diện như model sheet; soát logo với file gốc trước khi đưa vào game |
 | 2026-11-22 | Tạm gác trình chỉnh avatar ghép bộ phận | Bộ hình mã nguồn mở không hợp phong cách; cần bộ hình chibi riêng (hướng "chọn nhân vật làm sẵn") |
 
 ## Đã xong
@@ -62,5 +64,9 @@ trình chỉnh avatar (bộ nhân vật chibi riêng).
    thành level trong trang quản trị (thay nội dung mẫu `TODO(content)`), mỗi chặng 10–20 level.
 2. **Chốt luật**: trọng số điểm nhóm (TB + tham gia + thành tích kỳ), quy đổi điểm → cấp, tiêu chí vinh danh/huy hiệu.
 3. **Đồ họa & âm thanh**: asset thật theo [asset-pipeline.md](asset-pipeline.md), nhạc nền, SFX, animation robot.
+   Đã có: xem trước asset (`npm run render:assets`), vẽ lại cột BTS và đảo, nhãn chặng đọc được trên laptop,
+   giao diện kiểu kính. 6 đảo tranh vẽ + nền Buôn Ma Thuột đã vào game (`ISLAND_ART` trong `config/assets.ts`,
+   xử lý ảnh bằng `client/scripts/import-art.py`). Robot (8 tư thế) và Boss (4 dáng + 2 quả cầu) đã vào game; ảnh riêng màn Boss tải khi vào màn (`scene: 'BossFight'`).
+   Còn: `robot-point` (chỉ tay) chưa có ảnh.
 4. **Game mở rộng**: "Mô phỏng một ngày làm việc", thêm cảnh "Tìm mối nguy" (hiện trường, phòng máy), Boss tháng.
 5. **Vận hành**: thông báo/sự kiện từ robot, nhắc mở level mới hằng tuần, báo cáo thống kê xuất Excel.

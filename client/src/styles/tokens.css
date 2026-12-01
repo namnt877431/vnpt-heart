@@ -1,7 +1,9 @@
 /*
  * Design tokens. Keep in sync with src/config/theme.ts (Phaser side).
- * Look & feel: Gunny-style casual game UI — thick navy outlines, white inner
- * borders, glossy 3D buttons, chunky outlined display type.
+ * Look & feel: casual game UI — frosted-glass panels (light, translucent, soft blue
+ * shadow), glossy 3D buttons, chunky outlined display type on the map and titles.
+ * Panels are translucent without backdrop blur: the map animates behind them and
+ * blur costs too much on low-end phones in the Vtool WebView.
  */
 :root {
   --navy-900: #0a2266;
@@ -36,8 +38,9 @@
   --radius-md: 14px;
   --topbar-h: 76px;
 
-  --panel-bg: linear-gradient(180deg, #ffffff 0%, #eaf4ff 100%);
-  --panel-ring: 0 0 0 3px var(--navy-700), 0 10px 24px rgba(10, 34, 102, 0.35);
+  --panel-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(234, 245, 255, 0.9) 100%);
+  --panel-ring: 0 0 0 1px rgba(27, 95, 214, 0.28), 0 12px 28px rgba(10, 34, 102, 0.22), inset 0 1px 0 #fff;
+  --glass-border: rgba(255, 255, 255, 0.95);
   --sky: linear-gradient(180deg, #4fb8ff 0%, #93d6ff 45%, #d9f3ff 100%);
   /* the sky's top colour, behind a header that stays put while the map scrolls (phones) */
   --sky-top: 79, 184, 255;

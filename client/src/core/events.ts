@@ -39,8 +39,8 @@ export interface GameEvents {
    * active scene should fit its world into; null = whole viewport.
    */
   'layout:safe-area': ViewRect | null;
-  /** Boss HUD changed aim / wind. */
-  'boss:aim': { angle: number; power: number; wind: number };
+  /** Boss HUD changed aim / wind; `ready`: the player may aim and fire now (robot's aiming pose). */
+  'boss:aim': { angle: number; power: number; wind: number; ready?: boolean };
   /** Boss HUD fires a shot; `damage` is shown if it hits. */
   'boss:fire': { angle: number; power: number; damage: number };
   /** BossFightScene reports where the shot landed. */

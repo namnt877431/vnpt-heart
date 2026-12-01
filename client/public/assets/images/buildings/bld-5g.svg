@@ -1,25 +1,71 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
-  <ellipse cx="100" cy="210" rx="70" ry="8" fill="#1f5f1a" opacity=".35"/>
-  <!-- lattice tower -->
-  <g stroke="#b3202f" stroke-width="5" stroke-linecap="round" fill="none">
-    <path d="M60 208 L92 40 M140 208 L108 40"/>
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d3e2f5"/></linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a9bff"/><stop offset="1" stop-color="#1446b8"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfe8ff"/><stop offset="1" stop-color="#3a8be0"/></linearGradient>
+    <radialGradient id="beacon"><stop offset="0" stop-color="#ffd0d4"/><stop offset=".45" stop-color="#ff4a5c"/><stop offset="1" stop-color="#ff4a5c" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="100" cy="210" rx="80" ry="8" fill="#1f5f1a" opacity=".35"/>
+
+  <!-- signal arcs (dark under-stroke keeps them readable on light sky) -->
+  <g fill="none" stroke-linecap="round">
+    <g stroke="#0e3585" stroke-width="8">
+      <path d="M126 22 q10 13 0 26"/><path d="M139 12 q19 23 0 46"/>
+      <path d="M74 22 q-10 13 0 26"/><path d="M61 12 q-19 23 0 46"/>
+    </g>
+    <g stroke="#4ee6ff" stroke-width="4">
+      <path d="M126 22 q10 13 0 26"/><path d="M139 12 q19 23 0 46"/>
+      <path d="M74 22 q-10 13 0 26"/><path d="M61 12 q-19 23 0 46"/>
+    </g>
   </g>
-  <g stroke="#e8e8e8" stroke-width="3" fill="none">
-    <path d="M66 180 L134 180 M72 150 L128 150 M78 120 L122 120 M84 90 L116 90 M88 64 L112 64"/>
-    <path d="M66 180 L128 150 M134 180 L72 150 M72 150 L122 120 M128 150 L78 120 M78 120 L116 90 M122 120 L84 90"/>
+
+  <!-- lattice tower: outline pass, then colour pass -->
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <g stroke="#0e3585" stroke-width="10">
+      <path d="M68 150 L91 40 M132 150 L109 40"/>
+    </g>
+    <g stroke="#0e3585" stroke-width="7">
+      <path d="M72 132 L128 132 M76 112 L124 112 M80 92 L120 92 M84 72 L116 72 M88 54 L112 54"/>
+      <path d="M72 132 L124 112 M128 132 L76 112 M76 112 L120 92 M124 112 L80 92 M80 92 L116 72 M120 92 L84 72 M84 72 L112 54 M116 72 L88 54"/>
+    </g>
+    <g stroke="#ffffff" stroke-width="3.5">
+      <path d="M72 132 L128 132 M76 112 L124 112 M80 92 L120 92 M84 72 L116 72 M88 54 L112 54"/>
+      <path d="M72 132 L124 112 M128 132 L76 112 M76 112 L120 92 M124 112 L80 92 M80 92 L116 72 M120 92 L84 72 M84 72 L112 54 M116 72 L88 54"/>
+    </g>
+    <!-- legs: red and white bands -->
+    <g stroke-width="5.5">
+      <path d="M68 150 L72 132 M132 150 L128 132 M76 112 L80 92 M124 112 L120 92 M84 72 L88 54 M116 72 L112 54" stroke="#e8283b"/>
+      <path d="M72 132 L76 112 M128 132 L124 112 M80 92 L84 72 M120 92 L116 72 M88 54 L91 40 M112 54 L109 40" stroke="#ffffff"/>
+    </g>
   </g>
-  <rect x="88" y="26" width="24" height="18" rx="3" fill="#e8283b" stroke="#7a0f18" stroke-width="3"/>
-  <line x1="100" y1="26" x2="100" y2="4" stroke="#7a0f18" stroke-width="4"/>
-  <circle cx="100" cy="4" r="4" fill="#ff5a6a"/>
-  <!-- signal arcs -->
-  <g stroke="#4ee6ff" stroke-width="5" fill="none" stroke-linecap="round">
-    <path d="M124 24 q10 12 0 24"/><path d="M136 16 q18 20 0 40"/>
-    <path d="M76 24 q-10 12 0 24"/><path d="M64 16 q-18 20 0 40"/>
+
+  <!-- antenna platform and panels -->
+  <rect x="82" y="34" width="36" height="10" rx="3" fill="#e8283b" stroke="#0e3585" stroke-width="3"/>
+  <g fill="#ffffff" stroke="#0e3585" stroke-width="3">
+    <rect x="72" y="24" width="10" height="24" rx="3"/>
+    <rect x="118" y="24" width="10" height="24" rx="3"/>
+    <rect x="95" y="20" width="10" height="16" rx="3"/>
   </g>
-  <!-- dish -->
-  <path d="M148 150 q30 -6 34 26 z" fill="#f5f7fb" stroke="#4a5a74" stroke-width="3"/>
-  <line x1="160" y1="170" x2="160" y2="208" stroke="#4a5a74" stroke-width="4"/>
-  <!-- control hut -->
-  <rect x="18" y="170" width="44" height="38" rx="4" fill="#ffffff" stroke="#1b4fa8" stroke-width="3"/>
-  <rect x="26" y="180" width="28" height="12" rx="2" fill="#2f7cf6"/>
+  <line x1="100" y1="20" x2="100" y2="8" stroke="#0e3585" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="100" cy="7" r="11" fill="url(#beacon)"/>
+  <circle cx="100" cy="7" r="4" fill="#ff4a5c" stroke="#7a0f18" stroke-width="2"/>
+
+  <!-- station building -->
+  <rect x="34" y="140" width="132" height="66" rx="6" fill="url(#wall)" stroke="#0e3585" stroke-width="4"/>
+  <path d="M38 144 h124 v12 h-124 z" fill="url(#band)"/>
+  <rect x="34" y="140" width="132" height="66" rx="6" fill="none" stroke="#0e3585" stroke-width="4"/>
+  <line x1="36" y1="156" x2="164" y2="156" stroke="#0e3585" stroke-width="3"/>
+  <!-- light highlight, top-left -->
+  <path d="M42 162 h30" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+  <g fill="url(#glass)" stroke="#1b4fa8" stroke-width="3">
+    <rect x="46" y="168" width="26" height="20" rx="3"/>
+    <rect x="128" y="168" width="26" height="20" rx="3"/>
+  </g>
+  <rect x="86" y="166" width="28" height="40" rx="4" fill="#2f7cf6" stroke="#0e3585" stroke-width="3"/>
+  <circle cx="107" cy="187" r="2.5" fill="#ffffff"/>
+
+  <!-- dish on the roof -->
+  <line x1="150" y1="140" x2="150" y2="128" stroke="#0e3585" stroke-width="4" stroke-linecap="round"/>
+  <path d="M134 128 q16 -24 34 -6 z" fill="#f5f7fb" stroke="#0e3585" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="155" cy="120" r="3" fill="#ffc629" stroke="#0e3585" stroke-width="2"/>
 </svg>

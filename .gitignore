@@ -10,3 +10,6 @@ deploy/backups/
 
 # Ghi chú triển khai nội bộ (có Token-id OneBSS, thông tin VPS) — không công khai
 docs/deploy-onebss.md
+
+# Ảnh gốc AI (ChatGPT…) trước khi xử lý — chỉ bản tối ưu vào client/public
+art-source/

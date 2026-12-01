@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ASSETS } from '../config/assets';
+import { ASSETS, type AssetDef } from '../config/assets';
 import { COLORS, outlinedText } from '../config/theme';
 import { reportFailedFile } from '../core/error-report';
 import { bus } from '../core/events';
@@ -27,7 +27,8 @@ export class PreloaderScene extends Phaser.Scene {
     // a game image that fails to load goes to the error log (missing file vs network)
     this.load.on('loaderror', (file: Phaser.Loader.File) => reportFailedFile(typeof file.src === 'string' ? file.src : ''));
 
-    for (const def of Object.values(ASSETS)) {
+    for (const def of Object.values(ASSETS) as AssetDef[]) {
+      if (def.scene) continue; // loaded by that scene (e.g. boss fight pictures)
       if (def.type === 'svg') this.load.svg(def.key, def.url, { scale: def.svgScale ?? 1 });
       else this.load.image(def.key, def.url);
     }
@@ -53,13 +54,6 @@ export class PreloaderScene extends Phaser.Scene {
     // round particle
     g.fillStyle(0xffffff, 1).fillCircle(8, 8, 8);
     g.generateTexture('dot', 16, 16);
-    g.clear();
-
-    // projectile: glowing heart orb
-    g.fillStyle(COLORS.gold, 0.35).fillCircle(20, 20, 20);
-    g.fillStyle(COLORS.red, 1).fillCircle(20, 20, 12);
-    g.fillStyle(0xffffff, 0.8).fillCircle(16, 16, 4);
-    g.generateTexture('shot', 40, 40);
 
     g.destroy();
   }

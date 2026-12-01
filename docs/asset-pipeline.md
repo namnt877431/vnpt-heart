@@ -24,6 +24,15 @@ hình AI theo phong cách chibi 2D kiểu Gunny. Key trong `config/assets.ts` gi
 **Không đưa chữ vào ảnh** (tên ải, số, tiếng Việt): chữ do code vẽ.
 Logo VNPT: dùng file chính thức, đặt tại `public/assets/images/brand/`.
 
+## Tạo hình bằng ChatGPT (đang dùng)
+
+Bộ câu lệnh và cách đặt tên file: [asset-prompts-chatgpt.md](asset-prompts-chatgpt.md). Ảnh gốc để ở
+`art-source/chatgpt/` (không commit); `python -I client/scripts/import-art.py SRC DST --width N` cắt viền trong suốt,
+thu nhỏ, nén WebP vào `public/assets/images/`. Đảo vẽ sẵn: khai báo trong `ISLAND_ART` (theo khóa `building` của chặng;
+chặng mới không có ảnh thì dùng đảo SVG). Ảnh nền chỉ dùng ở DOM: `BACKDROPS` → biến CSS `--bg-<tên>` (bản đồ: `mapWide` màn ngang, `mapTall` màn dọc,
+chỉ tải ảnh khớp hướng màn hình). Nhân vật nhiều tư thế: nhập bằng `--height` (cùng chiều cao thân), tư thế có hiệu ứng
+quanh người thì chỉnh `POSE_SCALE`; ảnh chỉ một màn dùng thì khai báo `scene: 'BossFight'` (tải khi vào màn đó).
+
 ## Quy trình đề xuất
 
 1. **Chốt phong cách**: skill `scenario-inspiration` (moodboard) → chọn 1 hướng.
@@ -44,6 +53,20 @@ Scenario và Higgsfield đều tính credit; hiện **chưa có tài khoản tr�
 2. Bổ sung asset **CC0** (ví dụ Kenney.nl) — ghi nguồn vào `public/assets/CREDITS.md`.
 3. Ảnh AI từ công cụ miễn phí (giới hạn lượt) → xóa nền → PNG → thay theo bảng trên.
 4. Animation: tween/particle của Phaser, sprite sheet tự làm; skeletal dùng DragonBones (miễn phí) thay Spine.
+
+## Xem trước & chuẩn nét (hình vẽ bằng code)
+
+`npm run render:assets` (trong `client/`) đổi mọi SVG trong `public/assets/images/` sang PNG bằng
+`@resvg/resvg-js` và ghép `client/.asset-preview/sheet.png` (bỏ qua file bắt đầu bằng `_`). Mỗi hình nằm trên
+nền trong suốt, sáng, tối và ở cỡ trong game. Lọc theo tên: `npm run render:assets -- bld- island`.
+Không cần chạy game hay server. Thư mục kết quả không commit.
+
+Chuẩn để các hình đồng bộ (rút từ hướng dẫn của skill `codeart2d`, không cài skill này):
+- Viền ngoài `#0e3585` dày 4px (đơn vị viewBox), chi tiết bên trong 3px; nhân vật/đảo có màu viền riêng
+  nhưng một màu cho cả hình.
+- Ánh sáng từ **trên-trái**: mảng sáng bên trái, bóng bên phải; 4–6 sắc cho mỗi chất liệu.
+- Nét mảnh (ăng-ten, sóng) phải có lớp viền tối bên dưới, để vẫn đọc được trên nền trời sáng.
+- Soát dáng ở ô "cỡ trong game" trước khi thêm chi tiết.
 
 ## Quy ước
 

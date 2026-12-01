@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { ASSETS } from '../config/assets';
+import { ASSETS, POSE_SCALE, type AssetDef } from '../config/assets';
 import { BOSS_BLEED, BOSS_VIEW } from '../config/layout';
 import { COLORS, outlinedText } from '../config/theme';
 import { fitWorldToRect } from '../core/display';
+import { reportFailedFile } from '../core/error-report';
 import { bus } from '../core/events';
 
 /** Gunny-style artillery tuning. power (0-100) × POWER_TO_SPEED = launch speed in world px/s. */
@@ -12,17 +13,33 @@ const WIND_ACCEL = 18; // px/s² per wind unit
 
 const PLAYER_X = 300;
 const BOSS_X = 1250;
+/** Body sizes in world units (poses with extra effects are scaled by POSE_SCALE). */
+const ROBOT_HEIGHT = 285;
+const BOSS_WIDTH = 470;
+/** Where the heart leaves the robot's hand. */
+const HAND = { dx: 60, dy: -150 };
 
 /**
  * Boss Challenge arena. Presentation only — the turn/answer logic lives in
  * the HUD (src/ui/games/boss.ts). Listens: boss:aim, boss:fire, boss:attack,
  * boss:defeated. Emits: boss:shot-landed.
+ *
+ * Poses: the robot aims (robot-aim), throws a heart (robot-throw) and gets hit (robot-hurt);
+ * the boss winces (boss-hurt), strikes back with a storm orb (boss-attack) and, beaten, turns
+ * into a friendly cloud (boss-defeat). Each character is a container that breathes; the
+ * picture inside it swaps texture per pose.
  */
 export class BossFightScene extends Phaser.Scene {
-  private cannon!: Phaser.GameObjects.Container;
   private aimGfx!: Phaser.GameObjects.Graphics;
+  private bossBox!: Phaser.GameObjects.Container;
   private bossImg!: Phaser.GameObjects.Image;
-  private robot!: Phaser.GameObjects.Image;
+  private robotBox!: Phaser.GameObjects.Container;
+  private robotImg!: Phaser.GameObjects.Image;
+  private robotPoseTimer?: Phaser.Time.TimerEvent;
+  /** A timed robot pose (throw, hurt) is playing: aim updates leave it alone. */
+  private robotPosing = false;
+  private bossPoseTimer?: Phaser.Time.TimerEvent;
+  private defeated = false;
   private angle = 45;
   private power = 70;
   private wind = 0;
@@ -33,8 +50,17 @@ export class BossFightScene extends Phaser.Scene {
     super('BossFight');
   }
 
+  /** Pictures only this scene uses (kept out of the boot download). */
+  preload(): void {
+    this.load.on('loaderror', (file: Phaser.Loader.File) => reportFailedFile(typeof file.src === 'string' ? file.src : ''));
+    for (const def of Object.values(ASSETS) as AssetDef[]) {
+      if (def.scene === 'BossFight' && !this.textures.exists(def.key)) this.load.image(def.key, def.url);
+    }
+  }
+
   create(): void {
     this.shot = null;
+    this.defeated = false;
     this.drawBackdrop();
     this.drawTerrain();
     this.createPlayer();
@@ -44,11 +70,15 @@ export class BossFightScene extends Phaser.Scene {
 
     const offs = [
       bus.on('layout:safe-area', () => this.fitCamera()),
-      bus.on('boss:aim', ({ angle, power, wind }) => {
+      bus.on('boss:aim', ({ angle, power, wind, ready }) => {
         this.angle = angle;
         this.power = power;
         this.wind = wind;
         this.drawAim();
+        // aiming pose while the player may fire; standing otherwise (timed poses run their course)
+        if (this.defeated || this.shot || this.robotPosing) return;
+        const pose = ready ? ASSETS.robotAim.key : ASSETS.robot.key;
+        if (this.robotImg.texture.key !== pose) this.setRobotPose(pose);
       }),
       bus.on('boss:fire', ({ angle, power, damage }) => this.fire(angle, power, damage)),
       bus.on('boss:attack', () => this.bossAttack()),
@@ -70,9 +100,9 @@ export class BossFightScene extends Phaser.Scene {
     s.vy += GRAVITY * dt;
     s.img.x += s.vx * dt;
     s.img.y += s.vy * dt;
-    s.img.rotation += dt * 8;
+    s.img.rotation = Math.atan2(s.vy, s.vx); // the heart's trail points back along its path
 
-    if (Math.random() < 0.6) this.puff(s.img.x, s.img.y, 0xffe08a, 6, 250);
+    if (Math.random() < 0.6) this.puff(s.img.x, s.img.y, 0xff8fb1, 6, 250);
 
     const bossCenter = new Phaser.Math.Vector2(BOSS_X, groundY(BOSS_X) - 200);
     if (Phaser.Math.Distance.BetweenPoints(s.img, bossCenter) < 150) {
@@ -123,28 +153,38 @@ export class BossFightScene extends Phaser.Scene {
   private createPlayer(): void {
     const y = groundY(PLAYER_X);
     this.add.ellipse(PLAYER_X, y + 4, 150, 22, 0x000000, 0.2).setDepth(19);
-    const robot = this.add.image(PLAYER_X, y + 6, ASSETS.robot.key).setOrigin(0.5, 1).setScale(0.4).setDepth(20);
-    this.robot = robot;
-    this.tweens.add({ targets: robot, scaleY: 0.41, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    this.robotBox = this.add.container(PLAYER_X, y + 6).setDepth(20);
+    this.robotImg = this.add.image(0, 0, ASSETS.robot.key).setOrigin(0.5, 1);
+    this.robotBox.add(this.robotImg);
+    this.setRobotPose(ASSETS.robot.key);
+    this.tweens.add({ targets: this.robotBox, scaleY: 1.025, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
 
-    this.cannon = this.add.container(PLAYER_X + 40, y - 70).setDepth(21);
-    const g = this.add.graphics();
-    g.fillStyle(COLORS.navy900, 1).fillRoundedRect(-6, -16, 104, 32, 14);
-    g.fillStyle(COLORS.gold, 1).fillRoundedRect(-2, -12, 96, 24, 11);
-    g.fillStyle(0xffffff, 0.5).fillRoundedRect(4, -9, 80, 6, 3);
-    g.fillStyle(COLORS.red, 1).fillRoundedRect(78, -15, 22, 30, 6);
-    g.fillStyle(COLORS.navy700, 1).fillCircle(0, 0, 20);
-    g.lineStyle(3, 0xffffff, 1).strokeCircle(0, 0, 20);
-    this.cannon.add(g);
-
-    this.add.text(PLAYER_X, y - 280, 'BẠN', outlinedText(24)).setOrigin(0.5).setDepth(22);
+    this.add.text(PLAYER_X, y - ROBOT_HEIGHT - 40, 'BẠN', outlinedText(24)).setOrigin(0.5).setDepth(22);
   }
 
   private createBoss(): void {
     const y = groundY(BOSS_X);
     this.add.ellipse(BOSS_X, y + 6, 360, 40, 0x000000, 0.22).setDepth(19);
-    this.bossImg = this.add.image(BOSS_X, y + 10, ASSETS.boss.key).setOrigin(0.5, 1).setScale(0.78).setDepth(20);
-    this.tweens.add({ targets: this.bossImg, scaleY: 0.81, scaleX: 0.76, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    this.bossBox = this.add.container(BOSS_X, y + 10).setDepth(20);
+    this.bossImg = this.add.image(0, 0, ASSETS.boss.key).setOrigin(0.5, 1);
+    this.bossBox.add(this.bossImg);
+    this.setBossPose(ASSETS.boss.key);
+    this.tweens.add({ targets: this.bossBox, scaleY: 1.04, scaleX: 0.975, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+  }
+
+  /** Show a robot pose; with `ms`, go back to standing afterwards. */
+  private setRobotPose(key: string, ms = 0): void {
+    this.robotPoseTimer?.remove();
+    this.robotImg.setTexture(key).setScale((ROBOT_HEIGHT * (POSE_SCALE[key] ?? 1)) / this.robotImg.height);
+    this.robotPosing = ms > 0;
+    if (ms) this.robotPoseTimer = this.time.delayedCall(ms, () => this.setRobotPose(ASSETS.robot.key));
+  }
+
+  /** Show a boss pose; with `ms`, go back to the idle pose afterwards (unless beaten meanwhile). */
+  private setBossPose(key: string, ms = 0): void {
+    this.bossPoseTimer?.remove();
+    this.bossImg.setTexture(key).setScale((BOSS_WIDTH * (POSE_SCALE[key] ?? 1)) / this.bossImg.width);
+    if (ms) this.bossPoseTimer = this.time.delayedCall(ms, () => !this.defeated && this.setBossPose(ASSETS.boss.key));
   }
 
   // --------------------------------------------------------------- aiming
@@ -153,8 +193,8 @@ export class BossFightScene extends Phaser.Scene {
     const rad = Phaser.Math.DegToRad(this.angle);
     const speed = this.power * POWER_TO_SPEED;
     return {
-      x: this.cannon.x + Math.cos(rad) * 100,
-      y: this.cannon.y - Math.sin(rad) * 100,
+      x: PLAYER_X + HAND.dx + Math.cos(rad) * 30,
+      y: groundY(PLAYER_X) + HAND.dy - Math.sin(rad) * 30,
       vx: Math.cos(rad) * speed,
       vy: -Math.sin(rad) * speed,
     };
@@ -162,7 +202,6 @@ export class BossFightScene extends Phaser.Scene {
 
   /** Short dotted preview of the arc (Gunny shows only the first part of the trajectory). */
   private drawAim(): void {
-    this.cannon.rotation = -Phaser.Math.DegToRad(this.angle);
     const m = this.muzzle();
     const g = this.aimGfx.clear();
     const steps = 14;
@@ -176,7 +215,7 @@ export class BossFightScene extends Phaser.Scene {
     }
   }
 
-  // ---------------------------------------------------------- demo shot
+  // ------------------------------------------------------------ the shot
 
   private fire(angle: number, power: number, damage: number): void {
     if (this.shot) return;
@@ -184,11 +223,13 @@ export class BossFightScene extends Phaser.Scene {
     this.power = power;
     this.damage = damage;
     this.drawAim();
+    // throw pose for the flight; the robot stands again when the shot lands
+    this.setRobotPose(ASSETS.robotThrow.key, 1400);
     const m = this.muzzle();
-    const img = this.add.image(m.x, m.y, 'shot').setDepth(40);
+    const img = this.add.image(m.x, m.y, ASSETS.heartOrb.key).setDepth(40);
+    img.setScale(90 / img.width).setRotation(Math.atan2(m.vy, m.vx));
     this.shot = { img, vx: m.vx, vy: m.vy };
     this.aimGfx.setVisible(false);
-    this.tweens.add({ targets: this.cannon, x: this.cannon.x - 10, duration: 70, yoyo: true });
   }
 
   private explode(x: number, y: number, hitBoss: boolean): void {
@@ -196,7 +237,7 @@ export class BossFightScene extends Phaser.Scene {
     this.shot = null;
     this.cameras.main.shake(220, 0.006);
 
-    const colors = [COLORS.gold, 0xff8a1f, COLORS.red, 0xffffff];
+    const colors = hitBoss ? [0xff4d6d, 0xff8fb1, COLORS.gold, 0xffffff] : [COLORS.gold, 0xff8a1f, COLORS.red, 0xffffff];
     for (let i = 0; i < 22; i++) {
       const p = this.add.image(x, y, 'dot').setDepth(45).setTint(colors[i % colors.length]).setScale(Phaser.Math.FloatBetween(0.6, 1.4));
       const a = Phaser.Math.FloatBetween(0, Math.PI * 2);
@@ -210,35 +251,45 @@ export class BossFightScene extends Phaser.Scene {
     this.tweens.add({ targets: ring, radius: 110, alpha: 0, duration: 400, onComplete: () => ring.destroy() });
 
     if (hitBoss) {
-      this.tweens.add({ targets: this.bossImg, alpha: 0.35, duration: 60, yoyo: true, repeat: 3 });
+      this.setBossPose(ASSETS.bossHurt.key, 900);
+      this.tweens.add({ targets: this.bossBox, x: BOSS_X + 24, duration: 90, yoyo: true, repeat: 1 });
       this.floatText(BOSS_X, groundY(BOSS_X) - 440, `-${this.damage}`, '#ff4d5e');
     } else {
       this.floatText(x, y - 60, 'TRƯỢT!', '#ffffff');
     }
     this.time.delayedCall(700, () => {
       this.aimGfx.setVisible(true);
+      this.setRobotPose(ASSETS.robot.key);
       bus.emit('boss:shot-landed', { hit: hitBoss });
     });
   }
 
-  /** Wrong answer: the boss lobs a storm orb at the player. */
+  /** Wrong answer: the boss roars and throws a storm orb at the player. */
   private bossAttack(): void {
-    const from = { x: BOSS_X - 120, y: groundY(BOSS_X) - 260 };
-    const to = { x: PLAYER_X, y: groundY(PLAYER_X) - 120 };
-    const orb = this.add.image(from.x, from.y, 'dot').setTint(0x7a2fd8).setScale(3).setDepth(40);
-    this.tweens.add({ targets: this.bossImg, x: BOSS_X - 30, duration: 120, yoyo: true });
+    this.setBossPose(ASSETS.bossAttack.key, 1300);
+    this.tweens.add({ targets: this.bossBox, x: BOSS_X - 30, duration: 160, yoyo: true });
+    const from = { x: BOSS_X - 250, y: groundY(BOSS_X) - 200 };
+    const to = { x: PLAYER_X + 20, y: groundY(PLAYER_X) - 130 };
+    const orb = this.add.image(from.x, from.y, ASSETS.bossOrb.key).setDepth(40).setAlpha(0);
+    orb.setScale(110 / orb.width);
+    let prev = { x: from.x, y: from.y };
     this.tweens.addCounter({
-      from: 0, to: 1, duration: 800, ease: 'Sine.in',
+      from: 0, to: 1, duration: 850, delay: 250, ease: 'Sine.in',
+      onStart: () => orb.setAlpha(1),
       onUpdate: (tw) => {
         const t = tw.getValue() ?? 0;
         orb.x = Phaser.Math.Linear(from.x, to.x, t);
         orb.y = Phaser.Math.Linear(from.y, to.y, t) - Math.sin(t * Math.PI) * 220;
+        // the orb's trail points back along its path (the picture flies to the left)
+        orb.rotation = Math.atan2(orb.y - prev.y, orb.x - prev.x) - Math.PI;
+        prev = { x: orb.x, y: orb.y };
         if (Math.random() < 0.5) this.puff(orb.x, orb.y, 0xb79bff, 7, 300);
       },
       onComplete: () => {
         orb.destroy();
         this.cameras.main.shake(260, 0.01);
-        this.tweens.add({ targets: this.robot, alpha: 0.3, duration: 70, yoyo: true, repeat: 3 });
+        this.setRobotPose(ASSETS.robotHurt.key, 1000);
+        this.tweens.add({ targets: this.robotBox, x: PLAYER_X - 26, duration: 120, yoyo: true, ease: 'Quad.out' });
         this.floatText(to.x, to.y - 180, '-1 ♥', '#b79bff');
         for (let i = 0; i < 14; i++) {
           const p = this.add.image(to.x, to.y, 'dot').setDepth(45).setTint(i % 2 ? 0x7a2fd8 : 0xffe08a);
@@ -249,23 +300,30 @@ export class BossFightScene extends Phaser.Scene {
     });
   }
 
-  /** Boss HP hit 0: wobble, burst, vanish. */
+  /** Boss HP hit 0: it shakes, bursts into sparkles and turns into a friendly cloud; the robot cheers. */
   private bossDefeated(): void {
-    const b = this.bossImg;
-    this.tweens.killTweensOf(b);
+    this.defeated = true;
+    const box = this.bossBox;
+    this.tweens.killTweensOf(box);
+    box.setScale(1);
     this.tweens.add({
-      targets: b, angle: { from: -6, to: 6 }, duration: 80, yoyo: true, repeat: 6,
+      targets: box, angle: { from: -6, to: 6 }, duration: 80, yoyo: true, repeat: 6,
       onComplete: () => {
-        const cx = b.x;
-        const cy = b.y - b.displayHeight / 2;
+        box.setAngle(0);
+        const cx = box.x;
+        const cy = box.y - this.bossImg.displayHeight / 2;
         for (let i = 0; i < 40; i++) {
           const p = this.add.image(cx, cy, 'sparkle').setDepth(45).setTint([0xffe08a, 0xffffff, 0x8a5cf0][i % 3]);
           const a = Phaser.Math.FloatBetween(0, Math.PI * 2);
           const d = Phaser.Math.Between(80, 260);
           this.tweens.add({ targets: p, x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, alpha: 0, angle: 180, duration: 900, ease: 'Cubic.out', onComplete: () => p.destroy() });
         }
-        this.tweens.add({ targets: b, scale: 0, alpha: 0, duration: 450, ease: 'Back.in' });
         this.cameras.main.flash(250, 255, 255, 255);
+        this.setBossPose(ASSETS.bossDefeat.key);
+        box.setScale(0.6);
+        this.tweens.add({ targets: box, scale: 1, duration: 500, ease: 'Back.out' });
+        this.tweens.add({ targets: box, y: box.y - 40, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: 500 });
+        this.setRobotPose(ASSETS.robotHappy.key);
       },
     });
   }

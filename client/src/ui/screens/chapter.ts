@@ -1,4 +1,4 @@
-import { assetUrlByKey, ASSETS } from '../../config/assets';
+import { ASSETS, chapterArtUrl } from '../../config/assets';
 import { chapterStars, introSeen, isChapterUnlocked, isLevelUnlocked, levelRecord, markIntroSeen, nextLevelIndex } from '../../core/progress';
 import { getChapter } from '../../data/content';
 import { GAME_TYPE_INFO } from '../../data/game-types';
@@ -68,7 +68,7 @@ export const chapterScreen: ScreenModule = {
         <section class="panel chapter">
           <header class="chapter__head">
             <button class="btn btn--ghost btn--sm" data-action="home">${icon('map', 16)} Bản đồ</button>
-            <img class="chapter__art" src="${assetUrlByKey(chapter.building)}" alt="" />
+            <img class="chapter__art" src="${chapterArtUrl(chapter.building)}" alt="" />
             <div class="chapter__info">
               <small>CHẶNG ${chapter.order} · MÙA 1</small>
               <h2>${esc(chapter.title)}</h2>
@@ -100,7 +100,7 @@ export const chapterScreen: ScreenModule = {
       markIntroSeen(chapter.id);
       openModal(`
         <div class="intro">
-          <img src="${ASSETS.robot.url}" alt="" />
+          <img src="${ASSETS.robotWave.url}" alt="" />
           <div>
             <h2>Chặng ${chapter.order}: ${esc(chapter.title)}</h2>
             <p>${esc(chapter.intro)}</p>

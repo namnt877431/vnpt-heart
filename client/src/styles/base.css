@@ -29,6 +29,21 @@ body::before {
   pointer-events: none;
 }
 
+/* world map: Buon Ma Thuot seen from above, behind the islands (pictures from config/assets.ts
+   BACKDROPS). A light haze in the middle lets the islands stand out from the busy city, and one
+   along the bottom keeps the bottom row's labels readable. Only the matching picture is loaded. */
+body[data-scene="Map"] {
+  --map-haze:
+    radial-gradient(ellipse 60% 55% at 50% 55%, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 100%),
+    linear-gradient(to top, rgba(var(--sky-bottom), 0.7) 0%, rgba(var(--sky-bottom), 0.25) 16%, rgba(var(--sky-bottom), 0) 32%);
+  background: var(--map-haze), var(--bg-mapWide, none) center / cover no-repeat, var(--sky);
+}
+@media (orientation: portrait) {
+  body[data-scene="Map"] {
+    background: var(--map-haze), var(--bg-mapTall, none) center / cover no-repeat, var(--sky);
+  }
+}
+
 body[data-scene="BossFight"] {
   background: linear-gradient(180deg, #62bdff 0%, #b9e5ff 60%, #e6f7ff 100%);
 }

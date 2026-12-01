@@ -24,6 +24,9 @@ không có trang quản trị)
 | Chịu được mạng chập chờn: mất mạng không mất kết quả, tự gửi lại, không ghi trùng | ✅ Xong |
 | Nhật ký lỗi theo tài khoản, chia nguyên nhân mạng / trình duyệt / cấu hình / máy chủ | ✅ Xong |
 | Nội dung chính thức (sổ tay văn hóa, chuẩn mực, ATVSLĐ, quy trình) | ⏳ Đang dùng nội dung **mẫu**, chờ BTC |
+| Xem trước hình không cần chạy game (`npm run render:assets`); vẽ lại cột BTS, đảo; nhãn chặng rõ trên laptop; giao diện kiểu kính (panel, thanh menu, nút) | ✅ Xong |
+| Bản đồ tranh vẽ (ChatGPT): 6 đảo khu văn phòng, nền Buôn Ma Thuột nhìn từ trên cao (ngang/dọc), mây 3D | ✅ Xong |
+| Robot theo model sheet (đổi tư thế theo tâm trạng), màn đấu Boss có hoạt ảnh: ngắm, ném tim, Boss phản công, Boss hóa mây | ✅ Xong |
 | Đồ họa, âm thanh chính thức | ⏳ Đang dùng hình tạm (SVG) |
 | Trình chỉnh avatar | ⏸ Tạm gác (chưa có bộ hình chibi phù hợp) |
 

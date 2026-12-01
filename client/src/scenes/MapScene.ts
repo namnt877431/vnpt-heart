@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ASSETS } from '../config/assets';
+import { ASSETS, ISLAND_ART, ISLAND_ART_ANCHOR_Y } from '../config/assets';
 import { MAP_LAYOUTS, fitMapLayout, type MapLayout, type MapLayoutMode } from '../config/layout';
 import { COLORS, FONT_BODY, outlinedText } from '../config/theme';
 import { DPR, fitWorldToRect } from '../core/display';
@@ -29,6 +29,30 @@ interface Drifter {
 
 /** Island scale: the island texture is rendered at 2x (800×600), so 0.36 ≈ 288px wide in world units. */
 const ISLAND_SCALE = 0.36;
+/** Width of a painted island (island + buildings in one picture), in world units. */
+const PAINTED_ISLAND_WIDTH = 320;
+/** The player's robot standing on the current island, in world units. */
+const ROBOT_HEIGHT = 112;
+
+/**
+ * Name plates stay readable however far the map is zoomed out (laptops with side panels zoom to
+ * ~0.36): a plate grows until its title is at least MIN_TITLE_PX on screen, and when even the full
+ * plate's subtitle would drop below MIN_SUBTITLE_PX it switches to a compact plate (number + title).
+ */
+const TITLE_PX = 21;
+const COMPACT_TITLE_PX = 25;
+const SUBTITLE_PX = 14;
+const MIN_TITLE_PX = 14;
+const MIN_SUBTITLE_PX = 9;
+const MAX_LABEL_SCALE = 1.8;
+
+/** Plate style and scale for a camera showing `cssPerWorld` CSS px per world unit. */
+const plateFit = (cssPerWorld: number, baseScale: number): { compact: boolean; scale: number } => {
+  const compact = SUBTITLE_PX * baseScale * cssPerWorld < MIN_SUBTITLE_PX;
+  const font = compact ? COMPACT_TITLE_PX : TITLE_PX;
+  const scale = Math.min(MAX_LABEL_SCALE, Math.max(baseScale, MIN_TITLE_PX / (font * cssPerWorld)));
+  return { compact, scale };
+};
 
 /**
  * World map: floating islands (one per chapter) linked by light bridges,
@@ -50,6 +74,9 @@ export class MapScene extends Phaser.Scene {
   private islandSelect = new Map<number, () => void>();
   private cloudSea: Phaser.GameObjects.Image[] = [];
   private sparkles: Phaser.GameObjects.Image[] = [];
+  private labels: Phaser.GameObjects.Container[] = [];
+  /** Plate style the labels were built with (a change rebuilds the scene). */
+  private compactLabels = false;
 
   constructor() {
     super('Map');
@@ -62,7 +89,9 @@ export class MapScene extends Phaser.Scene {
     this.islandSelect.clear();
     this.cloudSea = [];
     this.sparkles = [];
+    this.labels = [];
     ({ mode: this.mode, layout: this.layout } = this.currentFit());
+    this.compactLabels = plateFit(this.cssPerWorld(this.layout), this.layout.labelScale).compact;
     const current = currentChapter();
     this.islands = CHAPTERS.map((chapter) => ({
       chapter,
@@ -72,7 +101,8 @@ export class MapScene extends Phaser.Scene {
       stars: chapterStars(chapter),
     }));
 
-    this.createClouds(0, 12, { alpha: 0.55, scale: [0.45, 0.8], speed: [6, 12] });
+    // painted clouds read as bubbles when faded: fewer, smaller, nearly opaque
+    this.createClouds(0, 6, { alpha: 0.92, scale: [0.3, 0.55], speed: [6, 12] });
     this.pathGfx = this.add.graphics().setDepth(2);
     this.buildPaths();
     this.createSparkles();
@@ -114,11 +144,23 @@ export class MapScene extends Phaser.Scene {
       this.scene.restart(); // another arrangement (e.g. phone rotated): rebuild the islands
       return;
     }
+    if (plateFit(this.cssPerWorld(fit.layout), fit.layout.labelScale).compact !== this.compactLabels) {
+      this.scene.restart(); // plates switch between full and compact
+      return;
+    }
     if (fit.layout !== this.layout) this.applyLayout(fit.layout);
     fitWorldToRect(
       this.cameras.main, this.scale.width, this.scale.height,
       this.layout.view, bus.latest('layout:safe-area'),
     );
+    const { scale } = plateFit(this.cameras.main.zoom / DPR, this.layout.labelScale);
+    for (const label of this.labels) label.setScale(scale);
+  }
+
+  /** CSS px per world unit when `layout`'s view fits the safe area (same rule as fitWorldToRect). */
+  private cssPerWorld(layout: MapLayout): number {
+    const r = bus.latest('layout:safe-area') ?? { width: this.scale.width / DPR, height: this.scale.height / DPR };
+    return Math.min((r.width - 16) / layout.view.width, (r.height - 16) / layout.view.height);
   }
 
   /** Same arrangement, new spacing: move islands, bridges and the cloud band (no rebuild). */
@@ -147,7 +189,7 @@ export class MapScene extends Phaser.Scene {
     const w = this.cameras.main.getWorldPoint(x * DPR, y * DPR);
     for (const [order, node] of this.islandNodes) {
       // island + building above it, name plate below
-      if (Math.abs(w.x - node.x) < 150 && w.y > node.y - 260 && w.y < node.y + 175) {
+      if (Math.abs(w.x - node.x) < 160 && w.y > node.y - 260 && w.y < node.y + 210) {
         this.islandSelect.get(order)?.();
         return;
       }
@@ -166,22 +208,44 @@ export class MapScene extends Phaser.Scene {
     node.add(c);
     this.islandNodes.set(chapter.order, node);
 
-    const island = this.add.image(0, 0, ASSETS.island.key).setOrigin(0.5, 0.33).setScale(ISLAND_SCALE);
-    const treeL = this.add.image(-105, 8, ASSETS.tree.key).setOrigin(0.5, 1).setScale(0.36);
-    const treeR = this.add.image(108, 12, ASSETS.tree.key).setOrigin(0.5, 1).setScale(0.3);
-    const building = this.add.image(0, 16, chapter.building).setOrigin(0.5, 1).setScale(0.52);
-    if (locked) building.setTint(0xc4cee4);
-
-    c.add([island, treeL, treeR, building]);
-
-    if (isl.status === 'current') {
-      const robot = this.add.image(-70, 22, ASSETS.robot.key).setOrigin(0.5, 1).setScale(0.2);
-      c.add(robot);
-      this.tweens.add({ targets: robot, scaleY: 0.21, y: 20, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-      c.add(this.createPin(chapter.order, -building.displayHeight - 30));
+    // painted island (one picture) when the chapter's building has one, else SVG island + building + trees
+    const art = ISLAND_ART[chapter.building];
+    const hits: Phaser.GameObjects.Image[] = [];
+    let top: number; // world y of the art's top edge, for the pin
+    if (art && this.textures.exists(art)) {
+      const pic = this.add.image(0, 0, art).setOrigin(0.5, ISLAND_ART_ANCHOR_Y);
+      pic.setScale(PAINTED_ISLAND_WIDTH / pic.width);
+      if (locked) pic.setTint(0xc4cee4);
+      // tap only the island itself, not the transparent corners of the picture
+      const e = new Phaser.Geom.Ellipse(pic.width / 2, pic.height / 2, pic.width * 0.92, pic.height * 0.96);
+      pic.setInteractive(e, Phaser.Geom.Ellipse.Contains);
+      c.add(pic);
+      hits.push(pic);
+      top = -pic.displayHeight * ISLAND_ART_ANCHOR_Y;
+    } else {
+      const island = this.add.image(0, 0, ASSETS.island.key).setOrigin(0.5, 0.33).setScale(ISLAND_SCALE);
+      const treeL = this.add.image(-105, 8, ASSETS.tree.key).setOrigin(0.5, 1).setScale(0.36);
+      const treeR = this.add.image(108, 12, ASSETS.tree.key).setOrigin(0.5, 1).setScale(0.3);
+      const building = this.add.image(0, 16, chapter.building).setOrigin(0.5, 1).setScale(0.52);
+      if (locked) building.setTint(0xc4cee4);
+      c.add([island, treeL, treeR, building]);
+      island.setInteractive();
+      building.setInteractive();
+      hits.push(island, building);
+      top = 16 - building.displayHeight;
     }
 
-    c.add(this.createLabel(isl, 96).setScale(this.layout.labelScale));
+    if (isl.status === 'current') {
+      const robot = this.add.image(art ? -120 : -70, art ? 36 : 22, ASSETS.robot.key).setOrigin(0.5, 1);
+      robot.setScale(ROBOT_HEIGHT / robot.height);
+      c.add(robot);
+      this.tweens.add({ targets: robot, scaleY: robot.scaleY * 1.05, y: robot.y - 2, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      c.add(this.createPin(chapter.order, top - 30));
+    }
+
+    const label = this.createLabel(isl, 96, this.compactLabels).setScale(this.layout.labelScale);
+    this.labels.push(label);
+    c.add(label);
 
     // floating bob, staggered per island
     this.tweens.add({
@@ -195,8 +259,8 @@ export class MapScene extends Phaser.Scene {
     };
     this.islandSelect.set(chapter.order, select);
 
-    for (const hit of [island, building]) {
-      hit.setInteractive({ useHandCursor: true });
+    for (const hit of hits) {
+      if (hit.input) hit.input.cursor = 'pointer';
       hit.on('pointerover', () => this.tweens.add({ targets: c, scale: 1.05, duration: 140 }));
       hit.on('pointerout', () => this.tweens.add({ targets: c, scale: 1, duration: 140 }));
       hit.on('pointerup', (p: Phaser.Input.Pointer) => {
@@ -206,12 +270,18 @@ export class MapScene extends Phaser.Scene {
     }
   }
 
-  /** Name plate under an island: number disc, title, subtitle, lock or star progress. */
-  private createLabel(isl: Island, y: number): Phaser.GameObjects.Container {
+  /**
+   * Name plate under an island: number disc, title, subtitle, lock or star progress.
+   * Compact plates (map zoomed far out) drop the subtitle and show a bigger title; the plate
+   * is as wide as its title so it does not reach the neighbouring islands.
+   */
+  private createLabel(isl: Island, y: number, compact: boolean): Phaser.GameObjects.Container {
     const { chapter } = isl;
     const locked = isl.status === 'locked';
-    const w = 270;
-    const h = 64;
+    const h = compact ? 54 : 64;
+    const title = this.add.text(0, compact ? h / 2 : 7, chapter.title, outlinedText(compact ? COMPACT_TITLE_PX : TITLE_PX))
+      .setOrigin(0, compact ? 0.5 : 0);
+    const w = compact ? Math.max(170, 66 + title.width + (locked ? 52 : 18)) : 270;
     const label = this.add.container(0, y);
     const g = this.add.graphics();
 
@@ -229,10 +299,12 @@ export class MapScene extends Phaser.Scene {
     label.add(g);
 
     label.add(this.add.text(nx, h / 2 + 1, String(chapter.order), { ...outlinedText(30, '#0e3a8c'), strokeThickness: 0 }).setOrigin(0.5));
-    label.add(this.add.text(nx + 34, 7, chapter.title, outlinedText(21)).setOrigin(0, 0));
-    label.add(this.add.text(nx + 35, 38, chapter.subtitle, {
-      fontFamily: FONT_BODY, fontSize: '14px', fontStyle: '600', color: '#d6eaff', resolution: 2,
-    }).setOrigin(0, 0));
+    label.add(title.setX(nx + 34));
+    if (!compact) {
+      label.add(this.add.text(nx + 35, 38, chapter.subtitle, {
+        fontFamily: FONT_BODY, fontSize: `${SUBTITLE_PX}px`, fontStyle: '600', color: '#d6eaff', resolution: 2,
+      }).setOrigin(0, 0));
+    }
 
     if (locked) {
       const lx = w / 2 - 28;
@@ -321,10 +393,13 @@ export class MapScene extends Phaser.Scene {
       const y = o.edgeOnly
         ? (i % 2 === 0 ? Phaser.Math.Between(v.y - 60, v.y + 60) : Phaser.Math.Between(bottom - 40, bottom + 60))
         : Phaser.Math.Between(v.y + 40, bottom - 40);
+      // edge clouds pass behind the islands, so they never hide a building or a name plate
+      // (the cloud band along the bottom, createCloudSea, frames the map in front)
+      const behind = o.edgeOnly;
       const img = this.add.image(x, y, ASSETS.cloud.key)
         .setScale(Phaser.Math.FloatBetween(o.scale[0], o.scale[1]))
         .setAlpha(o.alpha)
-        .setDepth(depth);
+        .setDepth(behind ? 1 : depth);
       this.drifters.push({ img, speed: Phaser.Math.Between(o.speed[0], o.speed[1]) });
     }
   }
@@ -333,8 +408,10 @@ export class MapScene extends Phaser.Scene {
   private createCloudSea(): void {
     const v = this.layout.view;
     for (let x = v.x - 1200; x < v.x + v.width + 1200; x += 230) {
-      const img = this.add.image(x, v.y + v.height + 110 + (Math.abs(x) % 3) * 12, ASSETS.cloud.key)
-        .setScale(0.95).setAlpha(0.95).setDepth(40);
+      // vary size and mirror every other cloud so the band does not repeat one shape
+      const n = Math.round(Math.abs(x) / 230);
+      const img = this.add.image(x, v.y + v.height + 110 + (n % 3) * 14, ASSETS.cloud.key)
+        .setScale(0.8 + (n % 4) * 0.08).setFlipX(n % 2 === 1).setAlpha(1).setDepth(40);
       this.cloudSea.push(img);
       this.tweens.add({ targets: img, y: img.y - 10, duration: 3000 + (Math.abs(x) % 5) * 300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }

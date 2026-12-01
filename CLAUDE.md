@@ -107,7 +107,8 @@ GameVNPT/
    Nội dung chính thức do BTC soạn trong trang quản trị (lưu CSDL); `data/content/` chỉ là mẫu cho demo/seed.
    `id` level không được đổi sau khi phát hành (khóa tiến độ) — server khóa sẵn.
 10. Không dùng/copy asset, nhân vật, giao diện gốc của Gunny (bản quyền 7Road/VNG), chỉ lấy cảm hứng phong cách.
-    Logo VNPT: dùng file chính thức do đơn vị cung cấp, không để AI vẽ lại.
+    Logo VNPT: dùng file chính thức do đơn vị cung cấp, không để AI vẽ lại. Ngoại lệ đã chốt: logo trên ngực
+    mascot do ChatGPT đặt theo file logo chính thức đính kèm (soát với file gốc trước khi dùng).
 11. Mini-game mới = spec trong `shared/game-types.ts` + module trong `ui/games/` + đăng ký registry
     + `expectedTotal` trong `shared/scoring.ts` + schema zod `server/src/services/spec-schema.ts`
     + form admin `client/src/admin/forms/specs.ts` (xem docs/how-to.md). Game gọi `api.finish()`; không tự tính sao/lưu tiến độ.
@@ -127,6 +128,9 @@ GameVNPT/
 - **Bố cục:** chạy `npm run dev`, rồi ở terminal khác `npm run check:layout` (trong `client/`). Lệnh mở game ở 10 cỡ
   (điện thoại dọc/ngang, máy tính bảng, laptop, màn lớn), báo lỗi khi tràn mép, nút đè nhau, hàng nút không đều,
   nút chạm < 40px, bản đồ để dải trống; ảnh chụp ở `client/.layout-check/`. Phải đạt trước khi commit giao diện/đồ họa.
+- **Hình (SVG):** sửa/thêm file trong `public/assets/images/` thì chạy `npm run render:assets` (trong `client/`, không cần
+  server) rồi mở `client/.asset-preview/sheet.png`: mỗi hình trên nền trong suốt/sáng/tối và ở cỡ trong game.
+  Giữ chuẩn: viền ngoài `#0e3585` 4px, chi tiết 3px, sáng từ trên-trái, gốc công trình ở đáy giữa, không có chữ.
 - **Bản đồ:** các kiểu xếp đảo đều **so le** (zigzag) trong `MAP_LAYOUTS`, khoảng cách tối thiểu đã kiểm không chồng;
   `fitMapLayout` chọn kiểu cho đảo to nhất rồi giãn cho vừa vùng trống (không xếp thành hàng thẳng). Điện thoại:
   trang chủ cuộn, bản đồ zigzag dọc, chặng 1 ở trên cùng; tiêu đề và hàng nút dưới đứng yên. Đổi đồ họa đảo/nhà

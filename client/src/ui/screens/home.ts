@@ -56,7 +56,7 @@ export const homeScreen: ScreenModule = {
           <p class="slogan">Cùng VNPT<br/>kiến tạo công nghệ<br/>vì cộng đồng ${icon('heart', 18)}</p>
           <div class="mascot">
             <div class="speech speech--left">Cùng nhau<br/>vượt ải nhé!</div>
-            <img src="${ASSETS.robot.url}" alt="" draggable="false" />
+            <img src="${ASSETS.robotWave.url}" alt="" draggable="false" />
           </div>
         </aside>
 

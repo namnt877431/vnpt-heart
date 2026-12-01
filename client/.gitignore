@@ -1,3 +1,6 @@
 
 # npm run check:layout screenshots
 .layout-check/
+
+# npm run render:assets previews
+.asset-preview/

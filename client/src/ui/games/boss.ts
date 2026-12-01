@@ -107,7 +107,7 @@ export const bossGame: GameModule<BossSpec> = {
       });
       controls.classList.toggle('is-disabled', phase !== 'aim');
       gate.hidden = phase !== 'question';
-      bus.emit('boss:aim', { angle, power, wind });
+      bus.emit('boss:aim', { angle, power, wind, ready: phase === 'aim' });
     };
 
     const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));

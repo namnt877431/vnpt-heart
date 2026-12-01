@@ -11,8 +11,10 @@
   align-items: center;
   gap: 16px;
   padding: 0 20px;
-  background: linear-gradient(180deg, #2f7cf6 0%, #1b5fd6 60%, #1446b8 100%);
-  box-shadow: 0 3px 0 #fff, 0 6px 0 var(--navy-700), 0 10px 20px rgba(10, 34, 102, 0.35);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 45%),
+    linear-gradient(180deg, #2a78f0 0%, #1757d0 55%, #0f44b0 100%);
+  box-shadow: 0 2px 0 rgba(160, 225, 255, 0.85), 0 10px 26px rgba(10, 34, 102, 0.3);
   pointer-events: auto;
 }
 
@@ -445,9 +447,9 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: var(--blue-600);
-  background: radial-gradient(circle at 35% 30%, #fff, #d6e9ff);
-  box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--blue-500), 0 5px 0 5px var(--navy-700);
+  color: #fff;
+  background: radial-gradient(circle at 34% 26%, #8ccaff 0%, #3c88f8 45%, #1446b8 100%);
+  box-shadow: 0 0 0 3px #fff, 0 6px 14px rgba(10, 34, 102, 0.35), inset 0 -4px 8px rgba(10, 34, 102, 0.35);
   transition: transform 0.12s;
 }
 
@@ -464,7 +466,8 @@
 .mascot .speech { margin: 0 0 12px 40px; transform: rotate(-4deg); }
 
 .mascot img {
-  width: 130px;
+  height: 165px;
+  width: auto;
   filter: drop-shadow(0 8px 10px rgba(10, 34, 102, 0.3));
   animation: bob 2.4s ease-in-out infinite;
 }

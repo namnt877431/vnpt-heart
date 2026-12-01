@@ -9,6 +9,7 @@ import './styles/quiz.css';
 import './styles/mobile.css';
 import './core/embed';
 import type { AdminLevel, ContentResponse, MeResponse } from '../../shared/api-types';
+import { BACKDROPS } from './config/assets';
 import { DPR } from './core/display';
 import { bus } from './core/events';
 import { installErrorReporting } from './core/error-report';
@@ -38,6 +39,11 @@ import { bindShell, mountShell } from './ui/shell';
 
 /** `?preview=<levelId>` (admin "Chơi thử"): open that draft level directly, nothing saved. */
 let previewSpec: GameSpec | null = null;
+
+// DOM-only pictures as CSS variables (--bg-mapWide…): stylesheets use them without hard-coded paths
+for (const [name, url] of Object.entries(BACKDROPS)) {
+  document.documentElement.style.setProperty(`--bg-${name}`, `url("${url}")`);
+}
 
 const loadFromServer = async (): Promise<boolean> => {
   setUnauthorizedHandler(() => location.reload());
