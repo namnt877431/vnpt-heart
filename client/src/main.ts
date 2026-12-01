@@ -40,9 +40,11 @@ import { bindShell, mountShell } from './ui/shell';
 /** `?preview=<levelId>` (admin "Chơi thử"): open that draft level directly, nothing saved. */
 let previewSpec: GameSpec | null = null;
 
-// DOM-only pictures as CSS variables (--bg-mapWide…): stylesheets use them without hard-coded paths
+// DOM-only pictures as CSS variables (--bg-mapWide…): stylesheets use them without hard-coded paths.
+// Absolute URL: a relative url() in a variable resolves against the stylesheet that uses it, which
+// in a build is dist/assets/*.css (-> assets/assets/… 404), not against the page.
 for (const [name, url] of Object.entries(BACKDROPS)) {
-  document.documentElement.style.setProperty(`--bg-${name}`, `url("${url}")`);
+  document.documentElement.style.setProperty(`--bg-${name}`, `url("${new URL(url, document.baseURI).href}")`);
 }
 
 const loadFromServer = async (): Promise<boolean> => {

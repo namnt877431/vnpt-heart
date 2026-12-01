@@ -12,7 +12,8 @@
 	}
 
 	handle /api/* {
-		reverse_proxy api:3000
+		# unique name: "api" may resolve to another app when web also joins a shared proxy network
+		reverse_proxy vnpt-heart-api:3000
 	}
 
 	handle_path /uploads/* {

@@ -34,6 +34,10 @@ services:
       CLIENT_DIST: ""
     volumes:
       - uploads:/data/uploads
+    networks:
+      default:
+        # Caddyfile calls the API by this name, which no other app on a shared network uses
+        aliases: [vnpt-heart-api]
     depends_on:
       db:
         condition: service_healthy

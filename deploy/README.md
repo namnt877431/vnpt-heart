@@ -66,6 +66,29 @@ ADMIN_USERNAMES=namnt.dlc       # ai được quyền quản trị khi đăng nh
 rồi `docker compose -f deploy/docker-compose.yml up -d`. Máy chủ phải kết nối được tới LDAP
 (thử: `nc -vz <ldap-host> 636`). Tài khoản dev không còn đăng nhập được khi đã chuyển sang `ldap`.
 
+### Máy chủ đã có reverse proxy dùng chung (cổng 80/443 đã bị chiếm)
+
+Ví dụ VPS chạy nhiều app sau một Caddy chung trên mạng Docker `edge`, Caddy đó gọi `vnpt-heart-web:80`.
+Khi đó container `web` không được giữ cổng 80/443 mà phải vào mạng `edge`. Tạo file **chỉ trên máy chủ**
+(không commit) `deploy/docker-compose.edge.yml`:
+
+```yaml
+services:
+  web:
+    ports: !reset []
+    networks:
+      default:
+      edge:
+        aliases: [vnpt-heart-web]
+networks:
+  edge:
+    external: true
+```
+
+và luôn chạy với cả hai file: `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.edge.yml up -d --build`.
+Thiếu file thứ hai sẽ báo `Bind for 0.0.0.0:80 failed: port is already allocated` và game sập (502).
+Caddy của game gọi API bằng tên `vnpt-heart-api` (không dùng `api`: trên mạng chung có thể có app khác tên `api`).
+
 ## 2. Cập nhật phiên bản mới
 
 ```bash
